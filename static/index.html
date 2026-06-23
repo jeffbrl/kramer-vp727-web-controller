@@ -421,6 +421,59 @@
       stroke-width: 2.5px;
     }
 
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: .3s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #94a3b8;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+      background-color: #38bdf8;
+    }
+
+    .preview-out-control.hidden {
+      display: none !important;
+    }
+
     /* Custom Resolution Utilities */
     .resolution-profile-selector {
       width: 100%;
@@ -677,7 +730,7 @@
           </div>
         </div>
 
-        <div class="bus-row-container">
+        <div class="bus-row-container preview-out-control">
           <div class="bus-header">
             <span class="bus-name" style="color: #10b981;"><i data-lucide="eye"></i> Preview Bus (Staging)</span>
             <span class="bus-indicator">Destination 2</span>
@@ -692,7 +745,7 @@
     <!-- Right Panel: Take Transition and Custom Resolutions -->
     <section class="sidebar">
       <!-- TAKE Transition Panel -->
-      <div class="card take-container" style="display: none;">
+      <div class="card take-container preview-out-control" style="display: none;">
         <button class="take-btn" id="take-transition-btn" style="margin-bottom: 0.75rem;">
           <i data-lucide="zap" class="take-icon"></i>
           TAKE
@@ -703,14 +756,26 @@
         </button>
       </div>
 
+      <!-- Preview Toggle Card -->
+      <div class="card" style="margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-size: 0.85rem; color: #f1f5f9; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+          <i data-lucide="eye" style="width: 18px; height: 18px; color: #38bdf8;"></i>
+          Show Preview Out Controls
+        </span>
+        <label class="switch">
+          <input type="checkbox" id="show-preview-controls-chk">
+          <span class="slider"></span>
+        </label>
+      </div>
+
       <!-- Output Resolution Card -->
       <div class="card" id="output-res-card">
         <div class="offline-overlay" id="output-res-offline-overlay"></div>
         <div class="card-title">
           <i data-lucide="tv"></i> Output Resolution
         </div>
-        
-        <div style="margin-bottom: 1rem;">
+
+        <div class="preview-out-control" style="margin-bottom: 1rem;">
           <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PREVIEW BUS RESOLUTION</label>
           <select class="resolution-profile-selector" id="preview-res-select" style="margin-bottom: 0.75rem; width: 100%;">
             <option value="0">640x480</option>
@@ -764,7 +829,7 @@
           <i data-lucide="sliders"></i> Input Signal Type
         </div>
 
-        <div style="margin-bottom: 1rem;">
+        <div class="preview-out-control" style="margin-bottom: 1rem;">
           <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PREVIEW INPUT SIGNAL TYPE</label>
           <select class="resolution-profile-selector" id="preview-type-select" style="margin-bottom: 0.75rem; width: 100%;">
             <option value="0">RGBHV</option>
@@ -800,7 +865,7 @@
           <i data-lucide="maximize"></i> Scale Aspect Ratio
         </div>
 
-        <div style="margin-bottom: 1rem;">
+        <div class="preview-out-control" style="margin-bottom: 1rem;">
           <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PREVIEW ASPECT RATIO</label>
           <select class="resolution-profile-selector" id="preview-aspect-select" style="margin-bottom: 0.75rem; width: 100%;">
             <option value="0">Anamorphic</option>
@@ -1583,6 +1648,29 @@
       });
     };
  
+    // Toggle Visibility of Preview Controls
+    const elShowPreviewChk = document.getElementById("show-preview-controls-chk");
+    const elPreviewControls = document.querySelectorAll(".preview-out-control");
+
+    function updatePreviewControlsVisibility() {
+      const show = elShowPreviewChk.checked;
+      elPreviewControls.forEach(el => {
+        if (show) {
+          el.classList.remove("hidden");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+    }
+
+    elShowPreviewChk.onchange = () => {
+      updatePreviewControlsVisibility();
+    };
+
+    // Default to unchecked
+    elShowPreviewChk.checked = false;
+    updatePreviewControlsVisibility();
+
     // Initialize Page
     lucide.createIcons();
     connectWebSocket();
