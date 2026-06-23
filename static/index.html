@@ -793,6 +793,36 @@
             <option value="8">Video (Composite)</option>
           </select>
         </div>
+
+        <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.06); margin: 1.5rem 0;" />
+
+        <div class="card-title" style="margin-bottom: 1rem;">
+          <i data-lucide="maximize"></i> Scale Aspect Ratio
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+          <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PREVIEW ASPECT RATIO</label>
+          <select class="resolution-profile-selector" id="preview-aspect-select" style="margin-bottom: 0.75rem; width: 100%;">
+            <option value="0">Anamorphic</option>
+            <option value="1">Virtual Wide</option>
+            <option value="2">Letterbox</option>
+            <option value="3">Native</option>
+            <option value="4">4:3 Output</option>
+            <option value="5">User Define</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PROGRAM ASPECT RATIO</label>
+          <select class="resolution-profile-selector" id="program-aspect-select" style="margin-bottom: 0; width: 100%;">
+            <option value="0">Anamorphic</option>
+            <option value="1">Virtual Wide</option>
+            <option value="2">Letterbox</option>
+            <option value="3">Native</option>
+            <option value="4">4:3 Output</option>
+            <option value="5">User Define</option>
+          </select>
+        </div>
       </div>
  
       <!-- Custom Resolution Utility -->
@@ -933,6 +963,8 @@
     const elProgramResSelect = document.getElementById("program-res-select");
     const elPreviewTypeSelect = document.getElementById("preview-type-select");
     const elProgramTypeSelect = document.getElementById("program-type-select");
+    const elPreviewAspectSelect = document.getElementById("preview-aspect-select");
+    const elProgramAspectSelect = document.getElementById("program-aspect-select");
     const elOutputResOverlay = document.getElementById("output-res-offline-overlay");
  
     const elResProfileSelect = document.getElementById("resolution-profile");
@@ -1046,6 +1078,12 @@
         }
         if (data.state.preview_resolution !== undefined && data.state.preview_resolution !== null) {
           elPreviewResSelect.value = data.state.preview_resolution;
+        }
+        if (data.state.program_aspect_ratio !== undefined && data.state.program_aspect_ratio !== null) {
+          elProgramAspectSelect.value = data.state.program_aspect_ratio;
+        }
+        if (data.state.preview_aspect_ratio !== undefined && data.state.preview_aspect_ratio !== null) {
+          elPreviewAspectSelect.value = data.state.preview_aspect_ratio;
         }
       }
 
@@ -1371,6 +1409,40 @@
       })
       .catch(err => {
         console.error("Input type request failed:", err);
+      });
+    }
+
+    // REST API call: Set scale aspect ratio of a bus
+    elPreviewAspectSelect.onchange = (e) => {
+      const aspectId = parseInt(e.target.value);
+      console.log(`API Aspect Ratio: Setting Preview to ${aspectId}`);
+      sendAspectRatioRequest('preview', aspectId);
+    };
+
+    elProgramAspectSelect.onchange = (e) => {
+      const aspectId = parseInt(e.target.value);
+      console.log(`API Aspect Ratio: Setting Program to ${aspectId}`);
+      sendAspectRatioRequest('program', aspectId);
+    };
+
+    function sendAspectRatioRequest(bus, aspectId) {
+      fetch('/api/v1/aspect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bus: bus,
+          aspect_ratio_id: aspectId
+        })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error(`Server returned status ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        console.log("Scale aspect ratio set response:", data);
+      })
+      .catch(err => {
+        console.error("Scale aspect ratio request failed:", err);
       });
     }
 

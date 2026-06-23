@@ -32,6 +32,8 @@ class ScalerConnection:
         self.preview_input_type: Optional[int] = None
         self.program_resolution: Optional[int] = None
         self.preview_resolution: Optional[int] = None
+        self.program_aspect_ratio: Optional[int] = None
+        self.preview_aspect_ratio: Optional[int] = None
         self.panel_locked: bool = True  # Default to True as per example status response
 
         self._stream: Optional[anyio.abc.ByteStream] = None
@@ -158,6 +160,10 @@ class ScalerConnection:
             await self.send_command("Y 1 130")
             await anyio.sleep(0.1)
             await self.send_command("Y 1 78")
+            await anyio.sleep(0.1)
+            await self.send_command("Y 1 117")
+            await anyio.sleep(0.1)
+            await self.send_command("Y 1 65")
         except Exception as e:
             logger.error("Startup query failed: %s", e)
 
@@ -292,6 +298,26 @@ class ScalerConnection:
             except ValueError:
                 pass
 
+        elif cmd == "117" and len(parts) >= 4:
+            # Program scale aspect ratio response: Z 0 117 <aspect_ratio_id>
+            try:
+                val = int(parts[3])
+                if self.program_aspect_ratio != val:
+                    self.program_aspect_ratio = val
+                    state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd == "65" and len(parts) >= 4:
+            # Preview scale aspect ratio response: Z 0 65 <aspect_ratio_id>
+            try:
+                val = int(parts[3])
+                if self.preview_aspect_ratio != val:
+                    self.preview_aspect_ratio = val
+                    state_changed = True
+            except ValueError:
+                pass
+
         elif cmd == "16" and len(parts) >= 5:
             # Take command execution acknowledgment: Z 0 16 3 1
             # A TAKE swaps the staged preview onto program.
@@ -320,6 +346,14 @@ class ScalerConnection:
                 )
                 state_changed = True
 
+            # Also swap local aspect ratios if known
+            if self.program_aspect_ratio is not None and self.preview_aspect_ratio is not None:
+                self.program_aspect_ratio, self.preview_aspect_ratio = (
+                    self.preview_aspect_ratio,
+                    self.program_aspect_ratio,
+                )
+                state_changed = True
+
             # Fire off a query to verify program source
             if self._tg is not None:
                 self._tg.start_soon(self.send_command, "Y 1 94")
@@ -328,6 +362,8 @@ class ScalerConnection:
                 self._tg.start_soon(self.send_command, "Y 1 95")
                 self._tg.start_soon(self.send_command, "Y 1 130")
                 self._tg.start_soon(self.send_command, "Y 1 78")
+                self._tg.start_soon(self.send_command, "Y 1 117")
+                self._tg.start_soon(self.send_command, "Y 1 65")
 
         elif cmd == "161":
             # Custom resolution timings written: Z 0 161 1

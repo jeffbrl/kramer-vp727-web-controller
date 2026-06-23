@@ -82,6 +82,8 @@ class WebSocketManager:
                 "preview_input_type": scaler_conn.preview_input_type,
                 "program_resolution": scaler_conn.program_resolution,
                 "preview_resolution": scaler_conn.preview_resolution,
+                "program_aspect_ratio": scaler_conn.program_aspect_ratio,
+                "preview_aspect_ratio": scaler_conn.preview_aspect_ratio,
             },
             "config": {
                 "matrix": {
@@ -210,6 +212,23 @@ class InputTypeRequest(BaseModel):
         le=8,
         description="Input signal type ID (0=RGBHV, 1=RGBS(PC), 2=RGsB(PC), 3=HD Component, 4=SD Component, 5=RGBS(Video), 6=RGsB(Video), 7=Y/C, 8=Video)",
         examples=[8],
+    )
+
+
+class AspectRatioRequest(BaseModel):
+    """API model for setting the scale aspect ratio of a bus (Program or Preview)."""
+
+    bus: Literal["program", "preview"] = Field(
+        ...,
+        description="Target destination bus",
+        examples=["preview"],
+    )
+    aspect_ratio_id: int = Field(
+        ...,
+        ge=0,
+        le=5,
+        description="Aspect ratio ID (0=Anamorphic, 1=Virtual Wide, 2=Letterbox, 3=Native, 4=4:3 Output, 5=User Define)",
+        examples=[4],
     )
 
 
@@ -521,6 +540,28 @@ async def set_input_type(payload: InputTypeRequest) -> dict:
         "command_sent": cmd,
         "bus": payload.bus,
         "type_id": payload.type_id,
+        "status": "success",
+    }
+
+
+@app.post("/api/v1/aspect")
+async def set_aspect_ratio(payload: AspectRatioRequest) -> dict:
+    """Set the scale aspect ratio for the Program or Preview bus."""
+    cmd_id = 117 if payload.bus == "program" else 65
+    cmd = f"Y 0 {cmd_id} {payload.aspect_ratio_id}"
+
+    try:
+        await scaler_conn.send_command(cmd)
+    except ConnectionError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        logger.exception("Failed to write aspect ratio command: %s", e)
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+    return {
+        "command_sent": cmd,
+        "bus": payload.bus,
+        "aspect_ratio_id": payload.aspect_ratio_id,
         "status": "success",
     }
 

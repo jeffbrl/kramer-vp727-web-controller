@@ -31,6 +31,8 @@ async def test_api_status(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scaler_conn, "firmware_generation", 4)
     monkeypatch.setattr(scaler_conn, "program_source", 2)
     monkeypatch.setattr(scaler_conn, "preview_source", 3)
+    monkeypatch.setattr(scaler_conn, "program_aspect_ratio", 4)
+    monkeypatch.setattr(scaler_conn, "preview_aspect_ratio", 3)
 
     response = client.get("/api/v1/status")
     assert response.status_code == 200
@@ -39,6 +41,8 @@ async def test_api_status(monkeypatch: pytest.MonkeyPatch) -> None:
     assert data["hardware"]["firmware_generation"] == 4
     assert data["state"]["program_source"] == 2
     assert data["state"]["preview_source"] == 3
+    assert data["state"]["program_aspect_ratio"] == 4
+    assert data["state"]["preview_aspect_ratio"] == 3
 
 
 @pytest.mark.anyio
@@ -303,3 +307,39 @@ async def test_set_output_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
     assert response.json()["bus"] == "preview"
     assert response.json()["resolution_id"] == 16
     mock_send.assert_called_once_with("Y 0 78 16")
+
+
+@pytest.mark.anyio
+async def test_set_aspect_ratio(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Validate setting the scale aspect ratio via POST /api/v1/aspect."""
+    mock_send = AsyncMock()
+    monkeypatch.setattr(scaler_conn, "send_command", mock_send)
+
+    # Set Program aspect ratio to 4:3 Output (ID 4)
+    payload = {
+        "bus": "program",
+        "aspect_ratio_id": 4,
+    }
+    response = client.post("/api/v1/aspect", json=payload)
+    assert response.status_code == 200
+    assert response.json()["status"] == "success"
+    assert response.json()["bus"] == "program"
+    assert response.json()["aspect_ratio_id"] == 4
+    mock_send.assert_called_once_with("Y 0 117 4")
+
+    # Set Preview aspect ratio to Native (ID 3)
+    mock_send.reset_mock()
+    payload = {
+        "bus": "preview",
+        "aspect_ratio_id": 3,
+    }
+    response = client.post("/api/v1/aspect", json=payload)
+    assert response.status_code == 200
+    assert response.json()["status"] == "success"
+    assert response.json()["bus"] == "preview"
+    assert response.json()["aspect_ratio_id"] == 3
+    mock_send.assert_called_once_with("Y 0 65 3")
+
+    # Invalid values
+    response = client.post("/api/v1/aspect", json={"bus": "preview", "aspect_ratio_id": 6})
+    assert response.status_code == 422
