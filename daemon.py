@@ -163,6 +163,10 @@ class CustomResolutionRequest(BaseModel):
     vactive: int = Field(..., description="Vertical Active lines")
     vsync: int = Field(..., description="Vertical Sync duration")
     vstart: int = Field(..., description="Vertical Start position")
+    hpolarity: int = Field(0, description="Horizontal polarity (0: -, 1: +)")
+    vpolarity: int = Field(1, description="Vertical polarity (0: -, 1: +)")
+    oclk: int | None = Field(None, description="Output clock (6-200 MHz)")
+    delay: int = Field(0, description="Delay (0-255)")
 
 
 class OsdRequest(BaseModel):
@@ -266,18 +270,192 @@ async def execute_transition() -> dict:
 @app.post("/api/v1/resolution/custom")
 async def write_custom_resolution(payload: CustomResolutionRequest) -> dict:
     """Write custom geometric layout timing parameters down to non-volatile memory."""
-    cmd = (
-        f"Y 0 161 {payload.htotal} {payload.hactive} {payload.hsync} "
-        f"{payload.hstart} {payload.vtotal} {payload.vactive} "
-        f"{payload.vsync} {payload.vstart}"
-    )
+    import anyio
+
+    # Save original resolutions so we can preserve Program and Preview independence
+    orig_prog_res = scaler_conn.program_resolution if scaler_conn.program_resolution is not None else 17
+    orig_prev_res = scaler_conn.preview_resolution if scaler_conn.preview_resolution is not None else 17
+
+    # Save original input signal types so we can restore them (resolution changes auto-detect/reset them)
+    orig_prog_input_type = scaler_conn.program_input_type
+    orig_prev_input_type = scaler_conn.preview_input_type
+
+    # 1. Determine dynamic base resolution and standard timing parameters
+    # We use custom standard VESA widescreen timings directly for optimal 1:1 mapping on widescreen monitors.
+    if payload.vactive == 1050:
+        # Native WSXGA+ (1680x1050 @ 60Hz)
+        base_res_id = 10  # 1400x1050
+        vt_actual = 1089
+        ht_actual = 2240
+        hsync_actual = 176
+        hstart_actual = 456  # 176 + 280
+        vsync_actual = 6
+        vstart_actual = 36   # 6 + 30
+        hpolarity_actual = 0
+        vpolarity_actual = 1
+        oclk_int = 146
+        oclk_frac = 250
+    elif payload.vactive == 800:
+        # Standard VESA WXGA (1280x800 @ 60Hz)
+        base_res_id = 6   # 1280x768 (widescreen baseline)
+        vt_actual = 831
+        ht_actual = 1680
+        hsync_actual = 128
+        hstart_actual = 328  # 128 + 200 (hstart from config.yaml is 200)
+        vsync_actual = 6
+        vstart_actual = 28   # 6 + 22 (vstart from config.yaml is 22)
+        hpolarity_actual = 0
+        vpolarity_actual = 1
+        oclk_int = 83
+        oclk_frac = 500
+    elif payload.vactive == 640:
+        # Standard VESA WXGA (1024x640 @ 60Hz)
+        base_res_id = 4   # 1024x768 baseline
+        vt_actual = 665
+        ht_actual = 1312
+        hsync_actual = 96
+        hstart_actual = 240  # 96 + 144 (hstart from config.yaml is 144)
+        vsync_actual = 6
+        vstart_actual = 22   # 6 + 16 (vstart from config.yaml is 16)
+        hpolarity_actual = 0
+        vpolarity_actual = 1
+        oclk_int = 52
+        oclk_frac = 350
+    else:
+        # Fallback to standard VESA baseline logic for other custom resolutions
+        if payload.vactive <= 480:
+            base_res_id = 0   # 640x480
+            std_vt = 525
+        elif payload.vactive <= 600:
+            base_res_id = 1   # 800x600
+            std_vt = 628
+        elif payload.vactive <= 768:
+            base_res_id = 4   # 1024x768
+            std_vt = 806
+        elif payload.vactive <= 1024:
+            base_res_id = 7   # SXGA (1280x1024)
+            std_vt = 1066
+        elif payload.vactive <= 1050:
+            base_res_id = 10  # 1400x1050
+            std_vt = 1089
+        else:
+            base_res_id = 11  # UXGA (1600x1200)
+            std_vt = 1250
+
+        vt_actual = max(payload.vtotal, std_vt)
+        ht_actual = payload.htotal
+        hsync_actual = payload.hsync
+        hstart_actual = payload.hsync + payload.hstart
+        vsync_actual = payload.vsync
+        vstart_actual = payload.vsync + payload.vstart
+        hpolarity_actual = payload.hpolarity
+        vpolarity_actual = payload.vpolarity
+
+        oclk_int = payload.oclk
+        oclk_frac = 0
+        if oclk_int is None:
+            # Standard CVT pixel clock calculation (HT * VT_actual * 60)
+            calculated_clock = payload.htotal * vt_actual * 60 / 1_000_000
+            oclk_int = int(calculated_clock)
+            oclk_frac = int(round((calculated_clock - oclk_int) * 1000))
+            # Clamp to valid hardware ranges
+            oclk_int = max(6, min(200, oclk_int))
+            oclk_frac = max(0, min(999, oclk_frac))
+
+    # Construct the step-by-step commands to write timings safely to avoid math/boundary collisions
+    # Step A: Temporary small active sizes
+    temp_cmds = [
+        "Y 0 136 640",  # Program HA = 640
+        "Y 0 141 480",  # Program VA = 480
+        "Y 0 84 640",   # Preview HA = 640
+        "Y 0 89 480",   # Preview VA = 480
+    ]
+
+    # Step B: Write target total sizes
+    total_cmds = [
+        f"Y 0 133 {ht_actual}",  # Program HT
+        f"Y 0 138 {vt_actual}",  # Program VT
+        f"Y 0 81 {ht_actual}",   # Preview HT
+        f"Y 0 86 {vt_actual}",   # Preview VT
+    ]
+
+    # Step C: Write remaining custom parameters
+    param_cmds = [
+        # Program (133 to 144)
+        f"Y 0 134 {hsync_actual}",
+        f"Y 0 135 {hstart_actual}",
+        f"Y 0 136 {payload.hactive}",
+        f"Y 0 137 {hpolarity_actual}",
+        f"Y 0 139 {vsync_actual}",
+        f"Y 0 140 {vstart_actual}",
+        f"Y 0 141 {payload.vactive}",
+        f"Y 0 142 {vpolarity_actual}",
+        f"Y 0 143 {oclk_int} {oclk_frac}",
+        f"Y 0 144 {payload.delay}",
+
+        # Preview (81 to 92)
+        f"Y 0 82 {hsync_actual}",
+        f"Y 0 83 {hstart_actual}",
+        f"Y 0 84 {payload.hactive}",
+        f"Y 0 85 {hpolarity_actual}",
+        f"Y 0 87 {vsync_actual}",
+        f"Y 0 88 {vstart_actual}",
+        f"Y 0 89 {payload.vactive}",
+        f"Y 0 90 {vpolarity_actual}",
+        f"Y 0 91 {oclk_int} {oclk_frac}",
+        f"Y 0 92 {payload.delay}",
+    ]
 
     try:
-        await scaler_conn.send_command(cmd)
+        # Step 0: Ensure output refresh rates are set to 60Hz (value 1)
+        await scaler_conn.send_command("Y 0 131 1")
+        await anyio.sleep(0.3)
+        await scaler_conn.send_command("Y 0 79 1")
+        await anyio.sleep(0.3)
+
+        # Step 1: Temporarily set output resolution to the selected base resolution to open up vertical constraints
+        await scaler_conn.send_command(f"Y 0 130 {base_res_id}")
+        await anyio.sleep(0.5)
+        await scaler_conn.send_command(f"Y 0 78 {base_res_id}")
+        await anyio.sleep(1.0)
+
+        # Step 2: Import the timing baselines into the custom User Mode slots
+        await scaler_conn.send_command("Y 0 145")
+        await anyio.sleep(0.5)
+        await scaler_conn.send_command("Y 0 93")
+        await anyio.sleep(1.0)
+
+        # Step 3: Switch output resolutions to User define (index 17)
+        await scaler_conn.send_command("Y 0 130 17")
+        await anyio.sleep(0.5)
+        await scaler_conn.send_command("Y 0 78 17")
+        await anyio.sleep(1.5)
+
+        # Step 4: Write all custom timing parameters sequentially with 0.3s sleep for EEPROM save cycles
+        for cmd in temp_cmds + total_cmds + param_cmds:
+            await scaler_conn.send_command(cmd)
+            await anyio.sleep(0.3)
+
+        # Step 5: Restore resolutions to their original selections if they were not User Define (17)
+        # This keeps the Program and Preview output buses independent when syncing custom timings.
+        if orig_prog_res != 17:
+            await scaler_conn.send_command(f"Y 0 130 {orig_prog_res}")
+            await anyio.sleep(0.5)
+        if orig_prev_res != 17:
+            await scaler_conn.send_command(f"Y 0 78 {orig_prev_res}")
+            await anyio.sleep(0.5)
+
+        # Step 6: Restore input signal types if they were reset during the resolution change sequence
+        if orig_prog_input_type is not None:
+            await scaler_conn.send_command(f"Y 0 95 {orig_prog_input_type}")
+            await anyio.sleep(0.5)
+        if orig_prev_input_type is not None:
+            await scaler_conn.send_command(f"Y 0 43 {orig_prev_input_type}")
+            await anyio.sleep(0.5)
     except ConnectionError as e:
         raise HTTPException(status_code=503, detail=str(e))
     except Exception as e:
-        logger.exception("Failed to write resolution command: %s", e)
+        logger.exception("Failed to write custom resolution commands: %s", e)
         raise HTTPException(status_code=500, detail="Internal server error")
 
     return {

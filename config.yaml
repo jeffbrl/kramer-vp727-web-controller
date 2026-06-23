@@ -44,7 +44,7 @@ custom_resolutions:
       htotal: 2240
       hactive: 1680
       hsync: 176
-      hstart: 296
+      hstart: 280
       vtotal: 1089
       vactive: 1050
       vsync: 6

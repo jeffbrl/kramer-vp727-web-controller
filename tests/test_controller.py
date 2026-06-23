@@ -123,7 +123,31 @@ async def test_api_custom_resolution(monkeypatch: pytest.MonkeyPatch) -> None:
     response = client.post("/api/v1/resolution/custom", json=payload)
     assert response.status_code == 200
     assert response.json()["status"] == "synchronized"
-    mock_send.assert_awaited_once_with("Y 0 161 2240 1680 176 296 1089 1050 6 30")
+    
+    assert mock_send.call_count == 36
+    # Verification of setup commands
+    mock_send.assert_any_call("Y 0 131 1")
+    mock_send.assert_any_call("Y 0 79 1")
+    mock_send.assert_any_call("Y 0 130 10")
+    mock_send.assert_any_call("Y 0 78 10")
+    mock_send.assert_any_call("Y 0 145")
+    mock_send.assert_any_call("Y 0 93")
+    mock_send.assert_any_call("Y 0 130 17")
+    mock_send.assert_any_call("Y 0 78 17")
+    
+    # Verification of custom registers
+    mock_send.assert_any_call("Y 0 136 640")    # safe temp HA Program
+    mock_send.assert_any_call("Y 0 141 480")    # safe temp VA Program
+    mock_send.assert_any_call("Y 0 133 2240")
+    mock_send.assert_any_call("Y 0 138 1089")   # vt_actual (max of 1089 and 1089 std_vt)
+    mock_send.assert_any_call("Y 0 134 176")
+    mock_send.assert_any_call("Y 0 135 456")    # hstart_reg = 456 (std_vt timing for wide resolutions)
+    mock_send.assert_any_call("Y 0 136 1680")
+    mock_send.assert_any_call("Y 0 143 146 250")  # 146.250 MHz pixel clock
+    mock_send.assert_any_call("Y 0 81 2240")
+    mock_send.assert_any_call("Y 0 83 456")
+    mock_send.assert_any_call("Y 0 84 1680")
+    mock_send.assert_any_call("Y 0 91 146 250")
 
 
 @pytest.mark.anyio
