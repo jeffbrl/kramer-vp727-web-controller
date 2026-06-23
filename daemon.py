@@ -84,6 +84,16 @@ class WebSocketManager:
                 "preview_resolution": scaler_conn.preview_resolution,
                 "program_aspect_ratio": scaler_conn.program_aspect_ratio,
                 "preview_aspect_ratio": scaler_conn.preview_aspect_ratio,
+                "program_contrast": scaler_conn.program_contrast,
+                "preview_contrast": scaler_conn.preview_contrast,
+                "program_brightness": scaler_conn.program_brightness,
+                "preview_brightness": scaler_conn.preview_brightness,
+                "program_saturation": scaler_conn.program_saturation,
+                "preview_saturation": scaler_conn.preview_saturation,
+                "program_tint": scaler_conn.program_tint,
+                "preview_tint": scaler_conn.preview_tint,
+                "program_sharpness": scaler_conn.program_sharpness,
+                "preview_sharpness": scaler_conn.preview_sharpness,
             },
             "config": {
                 "matrix": {
@@ -229,6 +239,26 @@ class AspectRatioRequest(BaseModel):
         le=5,
         description="Aspect ratio ID (0=Anamorphic, 1=Virtual Wide, 2=Letterbox, 3=Native, 4=4:3 Output, 5=User Define)",
         examples=[4],
+    )
+
+
+class PictureAdjustmentRequest(BaseModel):
+    """API model for setting a picture adjustment (contrast, brightness, saturation, tint, sharpness)."""
+
+    bus: Literal["program", "preview"] = Field(
+        ...,
+        description="Target destination bus",
+        examples=["preview"],
+    )
+    parameter: Literal["contrast", "brightness", "saturation", "tint", "sharpness"] = Field(
+        ...,
+        description="Picture parameter to adjust",
+        examples=["contrast"],
+    )
+    value: int = Field(
+        ...,
+        description="Value to set the parameter to (-32 to 64 depending on parameter)",
+        examples=[0],
     )
 
 
@@ -562,6 +592,50 @@ async def set_aspect_ratio(payload: AspectRatioRequest) -> dict:
         "command_sent": cmd,
         "bus": payload.bus,
         "aspect_ratio_id": payload.aspect_ratio_id,
+        "status": "success",
+    }
+
+
+PICTURE_PARAMS = {
+    "contrast": {"preview": 45, "program": 97, "min": -32, "max": 32},
+    "brightness": {"preview": 46, "program": 98, "min": -32, "max": 32},
+    "saturation": {"preview": 49, "program": 101, "min": -32, "max": 32},
+    "tint": {"preview": 54, "program": 106, "min": -32, "max": 32},
+    "sharpness": {"preview": 55, "program": 107, "min": -32, "max": 64},
+}
+
+
+@app.post("/api/v1/picture")
+async def set_picture_adjustment(payload: PictureAdjustmentRequest) -> dict:
+    """Set picture adjustments (contrast, brightness, saturation, tint, sharpness) on a bus."""
+    param_info = PICTURE_PARAMS.get(payload.parameter)
+    if not param_info:
+        raise HTTPException(
+            status_code=400, detail=f"Unknown picture parameter: {payload.parameter}"
+        )
+
+    if not (param_info["min"] <= payload.value <= param_info["max"]):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Value for {payload.parameter} must be between {param_info['min']} and {param_info['max']}",
+        )
+
+    cmd_id = param_info[payload.bus]
+    cmd = f"Y 0 {cmd_id} {payload.value}"
+
+    try:
+        await scaler_conn.send_command(cmd)
+    except ConnectionError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        logger.exception("Failed to write picture adjustment command: %s", e)
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+    return {
+        "command_sent": cmd,
+        "bus": payload.bus,
+        "parameter": payload.parameter,
+        "value": payload.value,
         "status": "success",
     }
 

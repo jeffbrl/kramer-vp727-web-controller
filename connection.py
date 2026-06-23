@@ -36,6 +36,18 @@ class ScalerConnection:
         self.preview_aspect_ratio: Optional[int] = None
         self.panel_locked: bool = True  # Default to True as per example status response
 
+        # Picture adjustments
+        self.program_contrast: Optional[int] = None
+        self.preview_contrast: Optional[int] = None
+        self.program_brightness: Optional[int] = None
+        self.preview_brightness: Optional[int] = None
+        self.program_saturation: Optional[int] = None
+        self.preview_saturation: Optional[int] = None
+        self.program_tint: Optional[int] = None
+        self.preview_tint: Optional[int] = None
+        self.program_sharpness: Optional[int] = None
+        self.preview_sharpness: Optional[int] = None
+
         self._stream: Optional[anyio.abc.ByteStream] = None
         self._write_lock = anyio.Lock()
         self._subscribers: List[Callable[[], Awaitable[None]]] = []
@@ -163,7 +175,17 @@ class ScalerConnection:
             "Y 1 130",
             "Y 1 78",
             "Y 1 117",
-            "Y 1 65"
+            "Y 1 65",
+            "Y 1 45",  # Preview Contrast
+            "Y 1 97",  # Program Contrast
+            "Y 1 46",  # Preview Brightness
+            "Y 1 98",  # Program Brightness
+            "Y 1 49",  # Preview Saturation
+            "Y 1 101", # Program Saturation
+            "Y 1 54",  # Preview Tint
+            "Y 1 106", # Program Tint
+            "Y 1 55",  # Preview Sharpness
+            "Y 1 107"  # Program Sharpness
         ]
         logger.info("Querying hardware properties sequentially...")
         await self._send_queries_sequentially(queries)
@@ -318,6 +340,81 @@ class ScalerConnection:
                 if self.preview_aspect_ratio != val:
                     self.preview_aspect_ratio = val
                     state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("45", "97") and len(parts) >= 4:
+            # Contrast (45 for Preview, 97 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "97":
+                    if self.program_contrast != val:
+                        self.program_contrast = val
+                        state_changed = True
+                else:
+                    if self.preview_contrast != val:
+                        self.preview_contrast = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("46", "98") and len(parts) >= 4:
+            # Brightness (46 for Preview, 98 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "98":
+                    if self.program_brightness != val:
+                        self.program_brightness = val
+                        state_changed = True
+                else:
+                    if self.preview_brightness != val:
+                        self.preview_brightness = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("49", "101") and len(parts) >= 4:
+            # Saturation (49 for Preview, 101 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "101":
+                    if self.program_saturation != val:
+                        self.program_saturation = val
+                        state_changed = True
+                else:
+                    if self.preview_saturation != val:
+                        self.preview_saturation = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("54", "106") and len(parts) >= 4:
+            # Tint (54 for Preview, 106 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "106":
+                    if self.program_tint != val:
+                        self.program_tint = val
+                        state_changed = True
+                else:
+                    if self.preview_tint != val:
+                        self.preview_tint = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("55", "107") and len(parts) >= 4:
+            # Sharpness (55 for Preview, 107 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "107":
+                    if self.program_sharpness != val:
+                        self.program_sharpness = val
+                        state_changed = True
+                else:
+                    if self.preview_sharpness != val:
+                        self.preview_sharpness = val
+                        state_changed = True
             except ValueError:
                 pass
 

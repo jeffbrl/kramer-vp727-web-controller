@@ -161,15 +161,9 @@
       margin: 2rem auto;
       padding: 0 2rem;
       flex-grow: 1;
-      display: grid;
-      grid-template-columns: 1fr 380px;
+      display: flex;
+      flex-direction: column;
       gap: 2rem;
-    }
-
-    @media (max-width: 1100px) {
-      main {
-        grid-template-columns: 1fr;
-      }
     }
 
     .card {
@@ -362,6 +356,16 @@
       gap: 2rem;
     }
 
+    @media (min-width: 900px) {
+      .sidebar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      }
+      .preview-toggle-card {
+        grid-column: 1 / -1;
+      }
+    }
+
     /* TAKE Transition Button */
     .take-container {
       display: flex;
@@ -472,6 +476,80 @@
 
     .preview-out-control.hidden {
       display: none !important;
+    }
+
+    /* Picture Adjustments Sliders */
+    .pic-slider-container {
+      margin-bottom: 1rem;
+    }
+    
+    .pic-slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+
+    .pic-slider-label {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .pic-slider-val {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      min-width: 2rem;
+      text-align: center;
+    }
+
+    input[type="range"].pic-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      outline: none;
+      transition: background 0.3s;
+    }
+
+    input[type="range"].pic-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+      transition: transform 0.1s, background-color 0.2s;
+    }
+
+    input[type="range"].pic-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      background: #7dd3fc;
+    }
+
+    input[type="range"].pic-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: 0;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+      transition: transform 0.1s, background-color 0.2s;
+    }
+
+    input[type="range"].pic-slider::-moz-range-thumb:hover {
+      transform: scale(1.2);
+      background: #7dd3fc;
     }
 
     /* Custom Resolution Utilities */
@@ -694,6 +772,18 @@
           <button id="nav-settings" class="nav-pill">Configuration</button>
         </nav>
       </div>
+
+      <!-- Centered Show Preview Toggle -->
+      <div class="header-center" style="flex-grow: 1; display: flex; justify-content: center; align-items: center; min-width: 200px;">
+        <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(0, 0, 0, 0.2); padding: 0.35rem 0.75rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.05);">
+          <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; white-space: nowrap;">Show Preview Out</span>
+          <label class="switch" style="transform: scale(0.8); margin-bottom: 0; display: inline-block;">
+            <input type="checkbox" id="show-preview-controls-chk">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
       <div class="header-right">
         <div id="connection-badge" class="badge badge-disconnected">
           <div class="pulse-dot"></div>
@@ -756,17 +846,6 @@
         </button>
       </div>
 
-      <!-- Preview Toggle Card -->
-      <div class="card" style="margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between;">
-        <span style="font-size: 0.85rem; color: #f1f5f9; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
-          <i data-lucide="eye" style="width: 18px; height: 18px; color: #38bdf8;"></i>
-          Show Preview Out Controls
-        </span>
-        <label class="switch">
-          <input type="checkbox" id="show-preview-controls-chk">
-          <span class="slider"></span>
-        </label>
-      </div>
 
       <!-- Output Resolution Card -->
       <div class="card" id="output-res-card">
@@ -887,6 +966,108 @@
             <option value="4">4:3 Output</option>
             <option value="5">User Define</option>
           </select>
+        </div>
+      </div>
+
+      <!-- Picture Adjustments Card -->
+      <div class="card" id="picture-adj-card">
+        <div class="offline-overlay" id="picture-offline-overlay"></div>
+        <div class="card-title">
+          <i data-lucide="sliders-horizontal"></i> Picture Adjustments
+        </div>
+
+        <!-- PROGRAM PICTURE ADJUSTMENTS -->
+        <div style="margin-bottom: 1.5rem;">
+          <div style="font-size: 0.75rem; color: #38bdf8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(56, 189, 248, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="play-circle" style="width: 14px; height: 14px;"></i> Program Picture Settings
+          </div>
+          
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Contrast</span>
+              <span class="pic-slider-val" id="prog-contrast-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-contrast" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Brightness</span>
+              <span class="pic-slider-val" id="prog-brightness-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-brightness" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Color (Saturation)</span>
+              <span class="pic-slider-val" id="prog-saturation-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-saturation" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Tint (Hue)</span>
+              <span class="pic-slider-val" id="prog-tint-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-tint" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Sharpness</span>
+              <span class="pic-slider-val" id="prog-sharpness-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-sharpness" min="-32" max="64" value="0">
+          </div>
+        </div>
+
+        <!-- PREVIEW PICTURE ADJUSTMENTS -->
+        <div class="preview-out-control">
+          <div style="font-size: 0.75rem; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="eye" style="width: 14px; height: 14px;"></i> Preview Picture Settings
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Contrast</span>
+              <span class="pic-slider-val" id="prev-contrast-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-contrast" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Brightness</span>
+              <span class="pic-slider-val" id="prev-brightness-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-brightness" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Color (Saturation)</span>
+              <span class="pic-slider-val" id="prev-saturation-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-saturation" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Tint (Hue)</span>
+              <span class="pic-slider-val" id="prev-tint-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-tint" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Sharpness</span>
+              <span class="pic-slider-val" id="prev-sharpness-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-sharpness" min="-32" max="64" value="0">
+          </div>
         </div>
       </div>
  
@@ -1037,6 +1218,42 @@
  
     const elMatrixOverlay = document.getElementById("matrix-offline-overlay");
     const elResOverlay = document.getElementById("resolution-offline-overlay");
+    const elPictureOverlay = document.getElementById("picture-offline-overlay");
+
+    // Picture Adjustments sliders
+    const picSliders = {
+      program: {
+        contrast: document.getElementById("prog-contrast"),
+        brightness: document.getElementById("prog-brightness"),
+        saturation: document.getElementById("prog-saturation"),
+        tint: document.getElementById("prog-tint"),
+        sharpness: document.getElementById("prog-sharpness")
+      },
+      preview: {
+        contrast: document.getElementById("prev-contrast"),
+        brightness: document.getElementById("prev-brightness"),
+        saturation: document.getElementById("prev-saturation"),
+        tint: document.getElementById("prev-tint"),
+        sharpness: document.getElementById("prev-sharpness")
+      }
+    };
+
+    const picValLabels = {
+      program: {
+        contrast: document.getElementById("prog-contrast-val"),
+        brightness: document.getElementById("prog-brightness-val"),
+        saturation: document.getElementById("prog-saturation-val"),
+        tint: document.getElementById("prog-tint-val"),
+        sharpness: document.getElementById("prog-sharpness-val")
+      },
+      preview: {
+        contrast: document.getElementById("prev-contrast-val"),
+        brightness: document.getElementById("prev-brightness-val"),
+        saturation: document.getElementById("prev-saturation-val"),
+        tint: document.getElementById("prev-tint-val"),
+        sharpness: document.getElementById("prev-sharpness-val")
+      }
+    };
  
     // Settings Navigation & Forms Elements
     const navDashboard = document.getElementById("nav-dashboard");
@@ -1150,6 +1367,25 @@
         if (data.state.preview_aspect_ratio !== undefined && data.state.preview_aspect_ratio !== null) {
           elPreviewAspectSelect.value = data.state.preview_aspect_ratio;
         }
+
+        // Sync picture adjustments sliders
+        const params = ["contrast", "brightness", "saturation", "tint", "sharpness"];
+        const buses = ["program", "preview"];
+        buses.forEach(bus => {
+          params.forEach(param => {
+            const key = `${bus}_${param}`;
+            if (data.state[key] !== undefined && data.state[key] !== null) {
+              const slider = picSliders[bus][param];
+              const label = picValLabels[bus][param];
+              // Only update value if the user is not currently focusing/dragging the slider
+              if (document.activeElement !== slider) {
+                slider.value = data.state[key];
+                const val = data.state[key];
+                label.innerText = val > 0 ? `+${val}` : val;
+              }
+            }
+          });
+        });
       }
 
       // Re-initialize Lucide icons in case new buttons got rendered
@@ -1180,6 +1416,7 @@
         elMatrixOverlay.classList.add("active");
         elResOverlay.classList.add("active");
         elOutputResOverlay.classList.add("active");
+        elPictureOverlay.classList.add("active");
         elTakeBtn.classList.add("controls-disabled");
         elSyncResBtn.classList.add("controls-disabled");
         elOsdBtn.classList.add("controls-disabled");
@@ -1187,6 +1424,7 @@
         elMatrixOverlay.classList.remove("active");
         elResOverlay.classList.remove("active");
         elOutputResOverlay.classList.remove("active");
+        elPictureOverlay.classList.remove("active");
         elTakeBtn.classList.remove("controls-disabled");
         elSyncResBtn.classList.remove("controls-disabled");
         elOsdBtn.classList.remove("controls-disabled");
@@ -1510,6 +1748,56 @@
         console.error("Scale aspect ratio request failed:", err);
       });
     }
+
+    // REST API call: Set picture adjustment of a bus
+    function sendPictureAdjustmentRequest(bus, parameter, value) {
+      fetch('/api/v1/picture', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bus: bus,
+          parameter: parameter,
+          value: value
+        })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error(`Server returned status ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        console.log("Picture adjustment set response:", data);
+      })
+      .catch(err => {
+        console.error("Picture adjustment request failed:", err);
+      });
+    }
+
+    // Set up event listeners for all picture adjustment sliders
+    (function initPictureSliders() {
+      const params = ["contrast", "brightness", "saturation", "tint", "sharpness"];
+      const buses = ["program", "preview"];
+      buses.forEach(bus => {
+        params.forEach(param => {
+          const slider = picSliders[bus][param];
+          const label = picValLabels[bus][param];
+          
+          if (!slider || !label) return;
+
+          // Instant visual update as dragging
+          slider.oninput = (e) => {
+            const val = parseInt(e.target.value);
+            label.innerText = val > 0 ? `+${val}` : val;
+          };
+
+          // Send API request when released
+          slider.onchange = (e) => {
+            const val = parseInt(e.target.value);
+            console.log(`API Picture: Setting ${bus} ${param} to ${val}`);
+            sendPictureAdjustmentRequest(bus, param, val);
+          };
+        });
+      });
+    })();
 
     // Navigation Tabs Routing
     navDashboard.onclick = () => showView('dashboard');
