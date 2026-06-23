@@ -343,3 +343,55 @@ async def test_set_aspect_ratio(monkeypatch: pytest.MonkeyPatch) -> None:
     # Invalid values
     response = client.post("/api/v1/aspect", json={"bus": "preview", "aspect_ratio_id": 6})
     assert response.status_code == 422
+
+
+@pytest.mark.anyio
+async def test_set_picture_adjustments(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Validate setting contrast, brightness, calibration, and zoom settings via POST /api/v1/picture."""
+    mock_send = AsyncMock()
+    monkeypatch.setattr(scaler_conn, "send_command", mock_send)
+
+    # 1. Standard adjustment (Contrast)
+    payload = {
+        "bus": "program",
+        "parameter": "contrast",
+        "value": 15,
+    }
+    response = client.post("/api/v1/picture", json=payload)
+    assert response.status_code == 200
+    assert response.json()["status"] == "success"
+    assert response.json()["bus"] == "program"
+    assert response.json()["parameter"] == "contrast"
+    assert response.json()["value"] == 15
+    mock_send.assert_called_once_with("Y 0 97 15")
+
+    # 2. Calibration adjustment (Preview H-Position)
+    mock_send.reset_mock()
+    payload = {
+        "bus": "preview",
+        "parameter": "h_position",
+        "value": -10,
+    }
+    response = client.post("/api/v1/picture", json=payload)
+    assert response.status_code == 200
+    mock_send.assert_called_once_with("Y 0 47 -10")
+
+    # 3. Zoom setting (Program Zoom Ratio)
+    mock_send.reset_mock()
+    payload = {
+        "bus": "program",
+        "parameter": "zoom_ratio",
+        "value": 3,
+    }
+    response = client.post("/api/v1/picture", json=payload)
+    assert response.status_code == 200
+    mock_send.assert_called_once_with("Y 0 114 3")
+
+    # 4. Out of bounds calibration check
+    payload = {
+        "bus": "preview",
+        "parameter": "h_position",
+        "value": 55,  # Max is 50
+    }
+    response = client.post("/api/v1/picture", json=payload)
+    assert response.status_code == 400

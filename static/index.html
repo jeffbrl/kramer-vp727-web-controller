@@ -1070,6 +1070,148 @@
           </div>
         </div>
       </div>
+
+      <!-- Image Calibration Card -->
+      <div class="card" id="image-cal-card">
+        <div class="offline-overlay" id="calibration-offline-overlay"></div>
+        <div class="card-title">
+          <i data-lucide="move"></i> Image Calibration
+        </div>
+
+        <!-- PROGRAM CALIBRATION -->
+        <div style="margin-bottom: 1.5rem;">
+          <div style="font-size: 0.75rem; color: #38bdf8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(56, 189, 248, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="play-circle" style="width: 14px; height: 14px;"></i> Program Calibration
+          </div>
+          
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">H-Position (Center)</span>
+              <span class="pic-slider-val" id="prog-h_position-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-h_position" min="-50" max="50" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">V-Position (Center)</span>
+              <span class="pic-slider-val" id="prog-v_position-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-v_position" min="-50" max="50" value="0">
+          </div>
+        </div>
+
+        <!-- PREVIEW CALIBRATION -->
+        <div class="preview-out-control">
+          <div style="font-size: 0.75rem; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="eye" style="width: 14px; height: 14px;"></i> Preview Calibration
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">H-Position (Center)</span>
+              <span class="pic-slider-val" id="prev-h_position-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-h_position" min="-50" max="50" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">V-Position (Center)</span>
+              <span class="pic-slider-val" id="prev-v_position-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-v_position" min="-50" max="50" value="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- Scale & Zoom Adjustments Card -->
+      <div class="card" id="scale-zoom-card">
+        <div class="offline-overlay" id="zoom-offline-overlay"></div>
+        <div class="card-title">
+          <i data-lucide="zoom-in"></i> Scale & Zoom
+        </div>
+
+        <!-- PROGRAM ZOOM -->
+        <div style="margin-bottom: 1.5rem;">
+          <div style="font-size: 0.75rem; color: #38bdf8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(56, 189, 248, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="play-circle" style="width: 14px; height: 14px;"></i> Program Zoom Settings
+          </div>
+          
+          <div style="margin-bottom: 1rem;">
+            <label style="font-size: 0.72rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em;">Zoom Ratio</label>
+            <select class="resolution-profile-selector" id="prog-zoom_ratio" style="margin-bottom: 0.75rem; width: 100%;">
+              <option value="0">Off</option>
+              <option value="1">150%</option>
+              <option value="2">200%</option>
+              <option value="3">225%</option>
+              <option value="4">250%</option>
+              <option value="5">275%</option>
+              <option value="6">300%</option>
+              <option value="7">325%</option>
+              <option value="8">350%</option>
+              <option value="9">375%</option>
+              <option value="10">400%</option>
+            </select>
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">H-Pan</span>
+              <span class="pic-slider-val" id="prog-zoom_h_pan-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-zoom_h_pan" min="-64" max="64" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">V-Pan</span>
+              <span class="pic-slider-val" id="prog-zoom_v_pan-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-zoom_v_pan" min="-64" max="64" value="0">
+          </div>
+        </div>
+
+        <!-- PREVIEW ZOOM -->
+        <div class="preview-out-control">
+          <div style="font-size: 0.75rem; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="eye" style="width: 14px; height: 14px;"></i> Preview Zoom Settings
+          </div>
+
+          <div style="margin-bottom: 1rem;">
+            <label style="font-size: 0.72rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em;">Zoom Ratio</label>
+            <select class="resolution-profile-selector" id="prev-zoom_ratio" style="margin-bottom: 0.75rem; width: 100%;">
+              <option value="0">Off</option>
+              <option value="1">150%</option>
+              <option value="2">200%</option>
+              <option value="3">225%</option>
+              <option value="4">250%</option>
+              <option value="5">275%</option>
+              <option value="6">300%</option>
+              <option value="7">325%</option>
+              <option value="8">350%</option>
+              <option value="9">375%</option>
+              <option value="10">400%</option>
+            </select>
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">H-Pan</span>
+              <span class="pic-slider-val" id="prev-zoom_h_pan-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-zoom_h_pan" min="-64" max="64" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">V-Pan</span>
+              <span class="pic-slider-val" id="prev-zoom_v_pan-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-zoom_v_pan" min="-64" max="64" value="0">
+          </div>
+        </div>
+      </div>
  
       <!-- Custom Resolution Utility -->
       <div class="card" id="resolution-card">
@@ -1219,22 +1361,36 @@
     const elMatrixOverlay = document.getElementById("matrix-offline-overlay");
     const elResOverlay = document.getElementById("resolution-offline-overlay");
     const elPictureOverlay = document.getElementById("picture-offline-overlay");
+    const elCalibrationOverlay = document.getElementById("calibration-offline-overlay");
+    const elZoomOverlay = document.getElementById("zoom-offline-overlay");
 
-    // Picture Adjustments sliders
+    // Select elements for Zoom Ratio
+    const elProgramZoomSelect = document.getElementById("prog-zoom_ratio");
+    const elPreviewZoomSelect = document.getElementById("prev-zoom_ratio");
+
+    // Picture Adjustments, Positioning, and Zoom sliders
     const picSliders = {
       program: {
         contrast: document.getElementById("prog-contrast"),
         brightness: document.getElementById("prog-brightness"),
         saturation: document.getElementById("prog-saturation"),
         tint: document.getElementById("prog-tint"),
-        sharpness: document.getElementById("prog-sharpness")
+        sharpness: document.getElementById("prog-sharpness"),
+        h_position: document.getElementById("prog-h_position"),
+        v_position: document.getElementById("prog-v_position"),
+        zoom_h_pan: document.getElementById("prog-zoom_h_pan"),
+        zoom_v_pan: document.getElementById("prog-zoom_v_pan")
       },
       preview: {
         contrast: document.getElementById("prev-contrast"),
         brightness: document.getElementById("prev-brightness"),
         saturation: document.getElementById("prev-saturation"),
         tint: document.getElementById("prev-tint"),
-        sharpness: document.getElementById("prev-sharpness")
+        sharpness: document.getElementById("prev-sharpness"),
+        h_position: document.getElementById("prev-h_position"),
+        v_position: document.getElementById("prev-v_position"),
+        zoom_h_pan: document.getElementById("prev-zoom_h_pan"),
+        zoom_v_pan: document.getElementById("prev-zoom_v_pan")
       }
     };
 
@@ -1244,14 +1400,22 @@
         brightness: document.getElementById("prog-brightness-val"),
         saturation: document.getElementById("prog-saturation-val"),
         tint: document.getElementById("prog-tint-val"),
-        sharpness: document.getElementById("prog-sharpness-val")
+        sharpness: document.getElementById("prog-sharpness-val"),
+        h_position: document.getElementById("prog-h_position-val"),
+        v_position: document.getElementById("prog-v_position-val"),
+        zoom_h_pan: document.getElementById("prog-zoom_h_pan-val"),
+        zoom_v_pan: document.getElementById("prog-zoom_v_pan-val")
       },
       preview: {
         contrast: document.getElementById("prev-contrast-val"),
         brightness: document.getElementById("prev-brightness-val"),
         saturation: document.getElementById("prev-saturation-val"),
         tint: document.getElementById("prev-tint-val"),
-        sharpness: document.getElementById("prev-sharpness-val")
+        sharpness: document.getElementById("prev-sharpness-val"),
+        h_position: document.getElementById("prev-h_position-val"),
+        v_position: document.getElementById("prev-v_position-val"),
+        zoom_h_pan: document.getElementById("prev-zoom_h_pan-val"),
+        zoom_v_pan: document.getElementById("prev-zoom_v_pan-val")
       }
     };
  
@@ -1368,8 +1532,11 @@
           elPreviewAspectSelect.value = data.state.preview_aspect_ratio;
         }
 
-        // Sync picture adjustments sliders
-        const params = ["contrast", "brightness", "saturation", "tint", "sharpness"];
+        // Sync picture adjustments, positioning, and zoom sliders
+        const params = [
+          "contrast", "brightness", "saturation", "tint", "sharpness",
+          "h_position", "v_position", "zoom_h_pan", "zoom_v_pan"
+        ];
         const buses = ["program", "preview"];
         buses.forEach(bus => {
           params.forEach(param => {
@@ -1378,7 +1545,7 @@
               const slider = picSliders[bus][param];
               const label = picValLabels[bus][param];
               // Only update value if the user is not currently focusing/dragging the slider
-              if (document.activeElement !== slider) {
+              if (slider && label && document.activeElement !== slider) {
                 slider.value = data.state[key];
                 const val = data.state[key];
                 label.innerText = val > 0 ? `+${val}` : val;
@@ -1386,6 +1553,14 @@
             }
           });
         });
+
+        // Sync zoom ratios select options
+        if (data.state.program_zoom_ratio !== undefined && data.state.program_zoom_ratio !== null) {
+          elProgramZoomSelect.value = data.state.program_zoom_ratio;
+        }
+        if (data.state.preview_zoom_ratio !== undefined && data.state.preview_zoom_ratio !== null) {
+          elPreviewZoomSelect.value = data.state.preview_zoom_ratio;
+        }
       }
 
       // Re-initialize Lucide icons in case new buttons got rendered
@@ -1417,6 +1592,8 @@
         elResOverlay.classList.add("active");
         elOutputResOverlay.classList.add("active");
         elPictureOverlay.classList.add("active");
+        elCalibrationOverlay.classList.add("active");
+        elZoomOverlay.classList.add("active");
         elTakeBtn.classList.add("controls-disabled");
         elSyncResBtn.classList.add("controls-disabled");
         elOsdBtn.classList.add("controls-disabled");
@@ -1425,6 +1602,8 @@
         elResOverlay.classList.remove("active");
         elOutputResOverlay.classList.remove("active");
         elPictureOverlay.classList.remove("active");
+        elCalibrationOverlay.classList.remove("active");
+        elZoomOverlay.classList.remove("active");
         elTakeBtn.classList.remove("controls-disabled");
         elSyncResBtn.classList.remove("controls-disabled");
         elOsdBtn.classList.remove("controls-disabled");
@@ -1774,7 +1953,10 @@
 
     // Set up event listeners for all picture adjustment sliders
     (function initPictureSliders() {
-      const params = ["contrast", "brightness", "saturation", "tint", "sharpness"];
+      const params = [
+        "contrast", "brightness", "saturation", "tint", "sharpness",
+        "h_position", "v_position", "zoom_h_pan", "zoom_v_pan"
+      ];
       const buses = ["program", "preview"];
       buses.forEach(bus => {
         params.forEach(param => {
@@ -1798,6 +1980,22 @@
         });
       });
     })();
+
+    // Set up event listeners for Zoom Ratio selectors
+    if (elProgramZoomSelect) {
+      elProgramZoomSelect.onchange = (e) => {
+        const val = parseInt(e.target.value);
+        console.log(`API Picture: Setting program zoom_ratio to ${val}`);
+        sendPictureAdjustmentRequest("program", "zoom_ratio", val);
+      };
+    }
+    if (elPreviewZoomSelect) {
+      elPreviewZoomSelect.onchange = (e) => {
+        const val = parseInt(e.target.value);
+        console.log(`API Picture: Setting preview zoom_ratio to ${val}`);
+        sendPictureAdjustmentRequest("preview", "zoom_ratio", val);
+      };
+    }
 
     // Navigation Tabs Routing
     navDashboard.onclick = () => showView('dashboard');

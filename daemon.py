@@ -94,6 +94,16 @@ class WebSocketManager:
                 "preview_tint": scaler_conn.preview_tint,
                 "program_sharpness": scaler_conn.program_sharpness,
                 "preview_sharpness": scaler_conn.preview_sharpness,
+                "program_h_position": scaler_conn.program_h_position,
+                "preview_h_position": scaler_conn.preview_h_position,
+                "program_v_position": scaler_conn.program_v_position,
+                "preview_v_position": scaler_conn.preview_v_position,
+                "program_zoom_ratio": scaler_conn.program_zoom_ratio,
+                "preview_zoom_ratio": scaler_conn.preview_zoom_ratio,
+                "program_zoom_h_pan": scaler_conn.program_zoom_h_pan,
+                "preview_zoom_h_pan": scaler_conn.preview_zoom_h_pan,
+                "program_zoom_v_pan": scaler_conn.program_zoom_v_pan,
+                "preview_zoom_v_pan": scaler_conn.preview_zoom_v_pan,
             },
             "config": {
                 "matrix": {
@@ -250,7 +260,18 @@ class PictureAdjustmentRequest(BaseModel):
         description="Target destination bus",
         examples=["preview"],
     )
-    parameter: Literal["contrast", "brightness", "saturation", "tint", "sharpness"] = Field(
+    parameter: Literal[
+        "contrast",
+        "brightness",
+        "saturation",
+        "tint",
+        "sharpness",
+        "h_position",
+        "v_position",
+        "zoom_ratio",
+        "zoom_h_pan",
+        "zoom_v_pan",
+    ] = Field(
         ...,
         description="Picture parameter to adjust",
         examples=["contrast"],
@@ -602,6 +623,11 @@ PICTURE_PARAMS = {
     "saturation": {"preview": 49, "program": 101, "min": -32, "max": 32},
     "tint": {"preview": 54, "program": 106, "min": -32, "max": 32},
     "sharpness": {"preview": 55, "program": 107, "min": -32, "max": 64},
+    "h_position": {"preview": 47, "program": 99, "min": -50, "max": 50},
+    "v_position": {"preview": 48, "program": 100, "min": -50, "max": 50},
+    "zoom_ratio": {"preview": 62, "program": 114, "min": 0, "max": 10},
+    "zoom_h_pan": {"preview": 63, "program": 115, "min": -64, "max": 64},
+    "zoom_v_pan": {"preview": 64, "program": 116, "min": -64, "max": 64},
 }
 
 

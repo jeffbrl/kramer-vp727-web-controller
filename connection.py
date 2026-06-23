@@ -48,6 +48,20 @@ class ScalerConnection:
         self.program_sharpness: Optional[int] = None
         self.preview_sharpness: Optional[int] = None
 
+        # Calibration positioning
+        self.program_h_position: Optional[int] = None
+        self.preview_h_position: Optional[int] = None
+        self.program_v_position: Optional[int] = None
+        self.preview_v_position: Optional[int] = None
+
+        # Zoom adjustments
+        self.program_zoom_ratio: Optional[int] = None
+        self.preview_zoom_ratio: Optional[int] = None
+        self.program_zoom_h_pan: Optional[int] = None
+        self.preview_zoom_h_pan: Optional[int] = None
+        self.program_zoom_v_pan: Optional[int] = None
+        self.preview_zoom_v_pan: Optional[int] = None
+
         self._stream: Optional[anyio.abc.ByteStream] = None
         self._write_lock = anyio.Lock()
         self._subscribers: List[Callable[[], Awaitable[None]]] = []
@@ -185,7 +199,17 @@ class ScalerConnection:
             "Y 1 54",  # Preview Tint
             "Y 1 106", # Program Tint
             "Y 1 55",  # Preview Sharpness
-            "Y 1 107"  # Program Sharpness
+            "Y 1 107", # Program Sharpness
+            "Y 1 47",  # Preview H-Position
+            "Y 1 99",  # Program H-Position
+            "Y 1 48",  # Preview V-Position
+            "Y 1 100", # Program V-Position
+            "Y 1 62",  # Preview Zoom Ratio
+            "Y 1 114", # Program Zoom Ratio
+            "Y 1 63",  # Preview Zoom H-Pan
+            "Y 1 115", # Program Zoom H-Pan
+            "Y 1 64",  # Preview Zoom V-Pan
+            "Y 1 116"  # Program Zoom V-Pan
         ]
         logger.info("Querying hardware properties sequentially...")
         await self._send_queries_sequentially(queries)
@@ -414,6 +438,81 @@ class ScalerConnection:
                 else:
                     if self.preview_sharpness != val:
                         self.preview_sharpness = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("47", "99") and len(parts) >= 4:
+            # H-Position (47 for Preview, 99 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "99":
+                    if self.program_h_position != val:
+                        self.program_h_position = val
+                        state_changed = True
+                else:
+                    if self.preview_h_position != val:
+                        self.preview_h_position = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("48", "100") and len(parts) >= 4:
+            # V-Position (48 for Preview, 100 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "100":
+                    if self.program_v_position != val:
+                        self.program_v_position = val
+                        state_changed = True
+                else:
+                    if self.preview_v_position != val:
+                        self.preview_v_position = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("62", "114") and len(parts) >= 4:
+            # Zoom Ratio (62 for Preview, 114 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "114":
+                    if self.program_zoom_ratio != val:
+                        self.program_zoom_ratio = val
+                        state_changed = True
+                else:
+                    if self.preview_zoom_ratio != val:
+                        self.preview_zoom_ratio = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("63", "115") and len(parts) >= 4:
+            # Zoom H-Pan (63 for Preview, 115 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "115":
+                    if self.program_zoom_h_pan != val:
+                        self.program_zoom_h_pan = val
+                        state_changed = True
+                else:
+                    if self.preview_zoom_h_pan != val:
+                        self.preview_zoom_h_pan = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("64", "116") and len(parts) >= 4:
+            # Zoom V-Pan (64 for Preview, 116 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "116":
+                    if self.program_zoom_v_pan != val:
+                        self.program_zoom_v_pan = val
+                        state_changed = True
+                else:
+                    if self.preview_zoom_v_pan != val:
+                        self.preview_zoom_v_pan = val
                         state_changed = True
             except ValueError:
                 pass
