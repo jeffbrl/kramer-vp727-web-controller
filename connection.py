@@ -142,30 +142,31 @@ class ScalerConnection:
             else:
                 backoff = min(backoff * 2.0, max_backoff)
 
+    async def _send_queries_sequentially(self, cmds: List[str]) -> None:
+        """Send a list of query commands sequentially with brief pauses to prevent hardware overload."""
+        for cmd in cmds:
+            try:
+                await self.send_command(cmd)
+                await anyio.sleep(0.25)
+            except Exception as e:
+                logger.warning("Query failed in sequential sender (%s): %s", cmd, e)
+
     async def _startup_query(self) -> None:
         """Send initialization queries to sync state with the physical unit."""
         await anyio.sleep(0.5)  # Let connection stabilize briefly
-        try:
-            logger.info("Querying firmware version and active program bus...")
-            await self.send_command("Y 1 57")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 94")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 42")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 43")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 95")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 130")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 78")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 117")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 65")
-        except Exception as e:
-            logger.error("Startup query failed: %s", e)
+        queries = [
+            "Y 1 57",
+            "Y 1 94",
+            "Y 1 42",
+            "Y 1 43",
+            "Y 1 95",
+            "Y 1 130",
+            "Y 1 78",
+            "Y 1 117",
+            "Y 1 65"
+        ]
+        logger.info("Querying hardware properties sequentially...")
+        await self._send_queries_sequentially(queries)
 
     async def _read_loop(self, stream: anyio.abc.ByteStream) -> None:
         """Continuously reads bytes from stream, parsing carriage-return lines."""
@@ -220,6 +221,8 @@ class ScalerConnection:
         # Responses from hardware start with 'Z'
         if parts[0] != "Z":
             return
+
+        logger.info("Received Z line: %r", line)
 
         if len(parts) < 3:
             return
@@ -354,16 +357,19 @@ class ScalerConnection:
                 )
                 state_changed = True
 
-            # Fire off a query to verify program source
+            # Fire off queries to verify program/preview state
             if self._tg is not None:
-                self._tg.start_soon(self.send_command, "Y 1 94")
-                self._tg.start_soon(self.send_command, "Y 1 42")
-                self._tg.start_soon(self.send_command, "Y 1 43")
-                self._tg.start_soon(self.send_command, "Y 1 95")
-                self._tg.start_soon(self.send_command, "Y 1 130")
-                self._tg.start_soon(self.send_command, "Y 1 78")
-                self._tg.start_soon(self.send_command, "Y 1 117")
-                self._tg.start_soon(self.send_command, "Y 1 65")
+                queries = [
+                    "Y 1 94",
+                    "Y 1 42",
+                    "Y 1 43",
+                    "Y 1 95",
+                    "Y 1 130",
+                    "Y 1 78",
+                    "Y 1 117",
+                    "Y 1 65"
+                ]
+                self._tg.start_soon(self._send_queries_sequentially, queries)
 
         elif cmd == "161":
             # Custom resolution timings written: Z 0 161 1
