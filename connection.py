@@ -32,7 +32,35 @@ class ScalerConnection:
         self.preview_input_type: Optional[int] = None
         self.program_resolution: Optional[int] = None
         self.preview_resolution: Optional[int] = None
+        self.program_aspect_ratio: Optional[int] = None
+        self.preview_aspect_ratio: Optional[int] = None
         self.panel_locked: bool = True  # Default to True as per example status response
+
+        # Picture adjustments
+        self.program_contrast: Optional[int] = None
+        self.preview_contrast: Optional[int] = None
+        self.program_brightness: Optional[int] = None
+        self.preview_brightness: Optional[int] = None
+        self.program_saturation: Optional[int] = None
+        self.preview_saturation: Optional[int] = None
+        self.program_tint: Optional[int] = None
+        self.preview_tint: Optional[int] = None
+        self.program_sharpness: Optional[int] = None
+        self.preview_sharpness: Optional[int] = None
+
+        # Calibration positioning
+        self.program_h_position: Optional[int] = None
+        self.preview_h_position: Optional[int] = None
+        self.program_v_position: Optional[int] = None
+        self.preview_v_position: Optional[int] = None
+
+        # Zoom adjustments
+        self.program_zoom_ratio: Optional[int] = None
+        self.preview_zoom_ratio: Optional[int] = None
+        self.program_zoom_h_pan: Optional[int] = None
+        self.preview_zoom_h_pan: Optional[int] = None
+        self.program_zoom_v_pan: Optional[int] = None
+        self.preview_zoom_v_pan: Optional[int] = None
 
         self._stream: Optional[anyio.abc.ByteStream] = None
         self._write_lock = anyio.Lock()
@@ -140,26 +168,51 @@ class ScalerConnection:
             else:
                 backoff = min(backoff * 2.0, max_backoff)
 
+    async def _send_queries_sequentially(self, cmds: List[str]) -> None:
+        """Send a list of query commands sequentially with brief pauses to prevent hardware overload."""
+        for cmd in cmds:
+            try:
+                await self.send_command(cmd)
+                await anyio.sleep(0.25)
+            except Exception as e:
+                logger.warning("Query failed in sequential sender (%s): %s", cmd, e)
+
     async def _startup_query(self) -> None:
         """Send initialization queries to sync state with the physical unit."""
         await anyio.sleep(0.5)  # Let connection stabilize briefly
-        try:
-            logger.info("Querying firmware version and active program bus...")
-            await self.send_command("Y 1 57")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 94")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 42")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 43")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 95")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 130")
-            await anyio.sleep(0.1)
-            await self.send_command("Y 1 78")
-        except Exception as e:
-            logger.error("Startup query failed: %s", e)
+        queries = [
+            "Y 1 57",
+            "Y 1 94",
+            "Y 1 42",
+            "Y 1 43",
+            "Y 1 95",
+            "Y 1 130",
+            "Y 1 78",
+            "Y 1 117",
+            "Y 1 65",
+            "Y 1 45",  # Preview Contrast
+            "Y 1 97",  # Program Contrast
+            "Y 1 46",  # Preview Brightness
+            "Y 1 98",  # Program Brightness
+            "Y 1 49",  # Preview Saturation
+            "Y 1 101", # Program Saturation
+            "Y 1 54",  # Preview Tint
+            "Y 1 106", # Program Tint
+            "Y 1 55",  # Preview Sharpness
+            "Y 1 107", # Program Sharpness
+            "Y 1 47",  # Preview H-Position
+            "Y 1 99",  # Program H-Position
+            "Y 1 48",  # Preview V-Position
+            "Y 1 100", # Program V-Position
+            "Y 1 62",  # Preview Zoom Ratio
+            "Y 1 114", # Program Zoom Ratio
+            "Y 1 63",  # Preview Zoom H-Pan
+            "Y 1 115", # Program Zoom H-Pan
+            "Y 1 64",  # Preview Zoom V-Pan
+            "Y 1 116"  # Program Zoom V-Pan
+        ]
+        logger.info("Querying hardware properties sequentially...")
+        await self._send_queries_sequentially(queries)
 
     async def _read_loop(self, stream: anyio.abc.ByteStream) -> None:
         """Continuously reads bytes from stream, parsing carriage-return lines."""
@@ -214,6 +267,8 @@ class ScalerConnection:
         # Responses from hardware start with 'Z'
         if parts[0] != "Z":
             return
+
+        logger.info("Received Z line: %r", line)
 
         if len(parts) < 3:
             return
@@ -292,6 +347,176 @@ class ScalerConnection:
             except ValueError:
                 pass
 
+        elif cmd == "117" and len(parts) >= 4:
+            # Program scale aspect ratio response: Z 0 117 <aspect_ratio_id>
+            try:
+                val = int(parts[3])
+                if self.program_aspect_ratio != val:
+                    self.program_aspect_ratio = val
+                    state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd == "65" and len(parts) >= 4:
+            # Preview scale aspect ratio response: Z 0 65 <aspect_ratio_id>
+            try:
+                val = int(parts[3])
+                if self.preview_aspect_ratio != val:
+                    self.preview_aspect_ratio = val
+                    state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("45", "97") and len(parts) >= 4:
+            # Contrast (45 for Preview, 97 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "97":
+                    if self.program_contrast != val:
+                        self.program_contrast = val
+                        state_changed = True
+                else:
+                    if self.preview_contrast != val:
+                        self.preview_contrast = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("46", "98") and len(parts) >= 4:
+            # Brightness (46 for Preview, 98 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "98":
+                    if self.program_brightness != val:
+                        self.program_brightness = val
+                        state_changed = True
+                else:
+                    if self.preview_brightness != val:
+                        self.preview_brightness = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("49", "101") and len(parts) >= 4:
+            # Saturation (49 for Preview, 101 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "101":
+                    if self.program_saturation != val:
+                        self.program_saturation = val
+                        state_changed = True
+                else:
+                    if self.preview_saturation != val:
+                        self.preview_saturation = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("54", "106") and len(parts) >= 4:
+            # Tint (54 for Preview, 106 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "106":
+                    if self.program_tint != val:
+                        self.program_tint = val
+                        state_changed = True
+                else:
+                    if self.preview_tint != val:
+                        self.preview_tint = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("55", "107") and len(parts) >= 4:
+            # Sharpness (55 for Preview, 107 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "107":
+                    if self.program_sharpness != val:
+                        self.program_sharpness = val
+                        state_changed = True
+                else:
+                    if self.preview_sharpness != val:
+                        self.preview_sharpness = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("47", "99") and len(parts) >= 4:
+            # H-Position (47 for Preview, 99 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "99":
+                    if self.program_h_position != val:
+                        self.program_h_position = val
+                        state_changed = True
+                else:
+                    if self.preview_h_position != val:
+                        self.preview_h_position = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("48", "100") and len(parts) >= 4:
+            # V-Position (48 for Preview, 100 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "100":
+                    if self.program_v_position != val:
+                        self.program_v_position = val
+                        state_changed = True
+                else:
+                    if self.preview_v_position != val:
+                        self.preview_v_position = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("62", "114") and len(parts) >= 4:
+            # Zoom Ratio (62 for Preview, 114 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "114":
+                    if self.program_zoom_ratio != val:
+                        self.program_zoom_ratio = val
+                        state_changed = True
+                else:
+                    if self.preview_zoom_ratio != val:
+                        self.preview_zoom_ratio = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("63", "115") and len(parts) >= 4:
+            # Zoom H-Pan (63 for Preview, 115 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "115":
+                    if self.program_zoom_h_pan != val:
+                        self.program_zoom_h_pan = val
+                        state_changed = True
+                else:
+                    if self.preview_zoom_h_pan != val:
+                        self.preview_zoom_h_pan = val
+                        state_changed = True
+            except ValueError:
+                pass
+
+        elif cmd in ("64", "116") and len(parts) >= 4:
+            # Zoom V-Pan (64 for Preview, 116 for Program)
+            try:
+                val = int(parts[3])
+                if cmd == "116":
+                    if self.program_zoom_v_pan != val:
+                        self.program_zoom_v_pan = val
+                        state_changed = True
+                else:
+                    if self.preview_zoom_v_pan != val:
+                        self.preview_zoom_v_pan = val
+                        state_changed = True
+            except ValueError:
+                pass
+
         elif cmd == "16" and len(parts) >= 5:
             # Take command execution acknowledgment: Z 0 16 3 1
             # A TAKE swaps the staged preview onto program.
@@ -320,14 +545,27 @@ class ScalerConnection:
                 )
                 state_changed = True
 
-            # Fire off a query to verify program source
+            # Also swap local aspect ratios if known
+            if self.program_aspect_ratio is not None and self.preview_aspect_ratio is not None:
+                self.program_aspect_ratio, self.preview_aspect_ratio = (
+                    self.preview_aspect_ratio,
+                    self.program_aspect_ratio,
+                )
+                state_changed = True
+
+            # Fire off queries to verify program/preview state
             if self._tg is not None:
-                self._tg.start_soon(self.send_command, "Y 1 94")
-                self._tg.start_soon(self.send_command, "Y 1 42")
-                self._tg.start_soon(self.send_command, "Y 1 43")
-                self._tg.start_soon(self.send_command, "Y 1 95")
-                self._tg.start_soon(self.send_command, "Y 1 130")
-                self._tg.start_soon(self.send_command, "Y 1 78")
+                queries = [
+                    "Y 1 94",
+                    "Y 1 42",
+                    "Y 1 43",
+                    "Y 1 95",
+                    "Y 1 130",
+                    "Y 1 78",
+                    "Y 1 117",
+                    "Y 1 65"
+                ]
+                self._tg.start_soon(self._send_queries_sequentially, queries)
 
         elif cmd == "161":
             # Custom resolution timings written: Z 0 161 1

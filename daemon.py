@@ -82,6 +82,28 @@ class WebSocketManager:
                 "preview_input_type": scaler_conn.preview_input_type,
                 "program_resolution": scaler_conn.program_resolution,
                 "preview_resolution": scaler_conn.preview_resolution,
+                "program_aspect_ratio": scaler_conn.program_aspect_ratio,
+                "preview_aspect_ratio": scaler_conn.preview_aspect_ratio,
+                "program_contrast": scaler_conn.program_contrast,
+                "preview_contrast": scaler_conn.preview_contrast,
+                "program_brightness": scaler_conn.program_brightness,
+                "preview_brightness": scaler_conn.preview_brightness,
+                "program_saturation": scaler_conn.program_saturation,
+                "preview_saturation": scaler_conn.preview_saturation,
+                "program_tint": scaler_conn.program_tint,
+                "preview_tint": scaler_conn.preview_tint,
+                "program_sharpness": scaler_conn.program_sharpness,
+                "preview_sharpness": scaler_conn.preview_sharpness,
+                "program_h_position": scaler_conn.program_h_position,
+                "preview_h_position": scaler_conn.preview_h_position,
+                "program_v_position": scaler_conn.program_v_position,
+                "preview_v_position": scaler_conn.preview_v_position,
+                "program_zoom_ratio": scaler_conn.program_zoom_ratio,
+                "preview_zoom_ratio": scaler_conn.preview_zoom_ratio,
+                "program_zoom_h_pan": scaler_conn.program_zoom_h_pan,
+                "preview_zoom_h_pan": scaler_conn.preview_zoom_h_pan,
+                "program_zoom_v_pan": scaler_conn.program_zoom_v_pan,
+                "preview_zoom_v_pan": scaler_conn.preview_zoom_v_pan,
             },
             "config": {
                 "matrix": {
@@ -210,6 +232,54 @@ class InputTypeRequest(BaseModel):
         le=8,
         description="Input signal type ID (0=RGBHV, 1=RGBS(PC), 2=RGsB(PC), 3=HD Component, 4=SD Component, 5=RGBS(Video), 6=RGsB(Video), 7=Y/C, 8=Video)",
         examples=[8],
+    )
+
+
+class AspectRatioRequest(BaseModel):
+    """API model for setting the scale aspect ratio of a bus (Program or Preview)."""
+
+    bus: Literal["program", "preview"] = Field(
+        ...,
+        description="Target destination bus",
+        examples=["preview"],
+    )
+    aspect_ratio_id: int = Field(
+        ...,
+        ge=0,
+        le=5,
+        description="Aspect ratio ID (0=Anamorphic, 1=Virtual Wide, 2=Letterbox, 3=Native, 4=4:3 Output, 5=User Define)",
+        examples=[4],
+    )
+
+
+class PictureAdjustmentRequest(BaseModel):
+    """API model for setting a picture adjustment (contrast, brightness, saturation, tint, sharpness)."""
+
+    bus: Literal["program", "preview"] = Field(
+        ...,
+        description="Target destination bus",
+        examples=["preview"],
+    )
+    parameter: Literal[
+        "contrast",
+        "brightness",
+        "saturation",
+        "tint",
+        "sharpness",
+        "h_position",
+        "v_position",
+        "zoom_ratio",
+        "zoom_h_pan",
+        "zoom_v_pan",
+    ] = Field(
+        ...,
+        description="Picture parameter to adjust",
+        examples=["contrast"],
+    )
+    value: int = Field(
+        ...,
+        description="Value to set the parameter to (-32 to 64 depending on parameter)",
+        examples=[0],
     )
 
 
@@ -521,6 +591,77 @@ async def set_input_type(payload: InputTypeRequest) -> dict:
         "command_sent": cmd,
         "bus": payload.bus,
         "type_id": payload.type_id,
+        "status": "success",
+    }
+
+
+@app.post("/api/v1/aspect")
+async def set_aspect_ratio(payload: AspectRatioRequest) -> dict:
+    """Set the scale aspect ratio for the Program or Preview bus."""
+    cmd_id = 117 if payload.bus == "program" else 65
+    cmd = f"Y 0 {cmd_id} {payload.aspect_ratio_id}"
+
+    try:
+        await scaler_conn.send_command(cmd)
+    except ConnectionError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        logger.exception("Failed to write aspect ratio command: %s", e)
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+    return {
+        "command_sent": cmd,
+        "bus": payload.bus,
+        "aspect_ratio_id": payload.aspect_ratio_id,
+        "status": "success",
+    }
+
+
+PICTURE_PARAMS = {
+    "contrast": {"preview": 45, "program": 97, "min": -32, "max": 32},
+    "brightness": {"preview": 46, "program": 98, "min": -32, "max": 32},
+    "saturation": {"preview": 49, "program": 101, "min": -32, "max": 32},
+    "tint": {"preview": 54, "program": 106, "min": -32, "max": 32},
+    "sharpness": {"preview": 55, "program": 107, "min": -32, "max": 64},
+    "h_position": {"preview": 47, "program": 99, "min": -50, "max": 50},
+    "v_position": {"preview": 48, "program": 100, "min": -50, "max": 50},
+    "zoom_ratio": {"preview": 62, "program": 114, "min": 0, "max": 10},
+    "zoom_h_pan": {"preview": 63, "program": 115, "min": -64, "max": 64},
+    "zoom_v_pan": {"preview": 64, "program": 116, "min": -64, "max": 64},
+}
+
+
+@app.post("/api/v1/picture")
+async def set_picture_adjustment(payload: PictureAdjustmentRequest) -> dict:
+    """Set picture adjustments (contrast, brightness, saturation, tint, sharpness) on a bus."""
+    param_info = PICTURE_PARAMS.get(payload.parameter)
+    if not param_info:
+        raise HTTPException(
+            status_code=400, detail=f"Unknown picture parameter: {payload.parameter}"
+        )
+
+    if not (param_info["min"] <= payload.value <= param_info["max"]):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Value for {payload.parameter} must be between {param_info['min']} and {param_info['max']}",
+        )
+
+    cmd_id = param_info[payload.bus]
+    cmd = f"Y 0 {cmd_id} {payload.value}"
+
+    try:
+        await scaler_conn.send_command(cmd)
+    except ConnectionError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        logger.exception("Failed to write picture adjustment command: %s", e)
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+    return {
+        "command_sent": cmd,
+        "bus": payload.bus,
+        "parameter": payload.parameter,
+        "value": payload.value,
         "status": "success",
     }
 

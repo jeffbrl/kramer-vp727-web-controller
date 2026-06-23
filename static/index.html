@@ -161,15 +161,9 @@
       margin: 2rem auto;
       padding: 0 2rem;
       flex-grow: 1;
-      display: grid;
-      grid-template-columns: 1fr 380px;
+      display: flex;
+      flex-direction: column;
       gap: 2rem;
-    }
-
-    @media (max-width: 1100px) {
-      main {
-        grid-template-columns: 1fr;
-      }
     }
 
     .card {
@@ -362,6 +356,16 @@
       gap: 2rem;
     }
 
+    @media (min-width: 900px) {
+      .sidebar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      }
+      .preview-toggle-card {
+        grid-column: 1 / -1;
+      }
+    }
+
     /* TAKE Transition Button */
     .take-container {
       display: flex;
@@ -419,6 +423,133 @@
       width: 24px;
       height: 24px;
       stroke-width: 2.5px;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: .3s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #94a3b8;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+      background-color: #38bdf8;
+    }
+
+    .preview-out-control.hidden {
+      display: none !important;
+    }
+
+    /* Picture Adjustments Sliders */
+    .pic-slider-container {
+      margin-bottom: 1rem;
+    }
+    
+    .pic-slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+
+    .pic-slider-label {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .pic-slider-val {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      min-width: 2rem;
+      text-align: center;
+    }
+
+    input[type="range"].pic-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      outline: none;
+      transition: background 0.3s;
+    }
+
+    input[type="range"].pic-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+      transition: transform 0.1s, background-color 0.2s;
+    }
+
+    input[type="range"].pic-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      background: #7dd3fc;
+    }
+
+    input[type="range"].pic-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: 0;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+      transition: transform 0.1s, background-color 0.2s;
+    }
+
+    input[type="range"].pic-slider::-moz-range-thumb:hover {
+      transform: scale(1.2);
+      background: #7dd3fc;
     }
 
     /* Custom Resolution Utilities */
@@ -641,6 +772,18 @@
           <button id="nav-settings" class="nav-pill">Configuration</button>
         </nav>
       </div>
+
+      <!-- Centered Show Preview Toggle -->
+      <div class="header-center" style="flex-grow: 1; display: flex; justify-content: center; align-items: center; min-width: 200px;">
+        <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(0, 0, 0, 0.2); padding: 0.35rem 0.75rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.05);">
+          <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; white-space: nowrap;">Show Preview Out</span>
+          <label class="switch" style="transform: scale(0.8); margin-bottom: 0; display: inline-block;">
+            <input type="checkbox" id="show-preview-controls-chk">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
       <div class="header-right">
         <div id="connection-badge" class="badge badge-disconnected">
           <div class="pulse-dot"></div>
@@ -677,7 +820,7 @@
           </div>
         </div>
 
-        <div class="bus-row-container">
+        <div class="bus-row-container preview-out-control">
           <div class="bus-header">
             <span class="bus-name" style="color: #10b981;"><i data-lucide="eye"></i> Preview Bus (Staging)</span>
             <span class="bus-indicator">Destination 2</span>
@@ -692,7 +835,7 @@
     <!-- Right Panel: Take Transition and Custom Resolutions -->
     <section class="sidebar">
       <!-- TAKE Transition Panel -->
-      <div class="card take-container" style="display: none;">
+      <div class="card take-container preview-out-control" style="display: none;">
         <button class="take-btn" id="take-transition-btn" style="margin-bottom: 0.75rem;">
           <i data-lucide="zap" class="take-icon"></i>
           TAKE
@@ -703,14 +846,15 @@
         </button>
       </div>
 
+
       <!-- Output Resolution Card -->
       <div class="card" id="output-res-card">
         <div class="offline-overlay" id="output-res-offline-overlay"></div>
         <div class="card-title">
           <i data-lucide="tv"></i> Output Resolution
         </div>
-        
-        <div style="margin-bottom: 1rem;">
+
+        <div class="preview-out-control" style="margin-bottom: 1rem;">
           <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PREVIEW BUS RESOLUTION</label>
           <select class="resolution-profile-selector" id="preview-res-select" style="margin-bottom: 0.75rem; width: 100%;">
             <option value="0">640x480</option>
@@ -764,16 +908,16 @@
           <i data-lucide="sliders"></i> Input Signal Type
         </div>
 
-        <div style="margin-bottom: 1rem;">
+        <div class="preview-out-control" style="margin-bottom: 1rem;">
           <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PREVIEW INPUT SIGNAL TYPE</label>
           <select class="resolution-profile-selector" id="preview-type-select" style="margin-bottom: 0.75rem; width: 100%;">
             <option value="0">RGBHV</option>
-            <option value="1">RGBS (PC)</option>
-            <option value="2">RGsB (PC)</option>
+            <option value="1">RGBS (PC - Composite Sync)</option>
+            <option value="2">RGsB (PC - Sync on Green)</option>
             <option value="3">HD Component (YPbPr)</option>
             <option value="4">SD Component (YUV)</option>
-            <option value="5">RGBS (Video)</option>
-            <option value="6">RGsB (Video)</option>
+            <option value="5">RGBS (Video - Composite Sync)</option>
+            <option value="6">RGsB (Video - Sync on Green)</option>
             <option value="7">Y/C (S-Video)</option>
             <option value="8">Video (Composite)</option>
           </select>
@@ -783,15 +927,289 @@
           <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PROGRAM INPUT SIGNAL TYPE</label>
           <select class="resolution-profile-selector" id="program-type-select" style="margin-bottom: 0; width: 100%;">
             <option value="0">RGBHV</option>
-            <option value="1">RGBS (PC)</option>
-            <option value="2">RGsB (PC)</option>
+            <option value="1">RGBS (PC - Composite Sync)</option>
+            <option value="2">RGsB (PC - Sync on Green)</option>
             <option value="3">HD Component (YPbPr)</option>
             <option value="4">SD Component (YUV)</option>
-            <option value="5">RGBS (Video)</option>
-            <option value="6">RGsB (Video)</option>
+            <option value="5">RGBS (Video - Composite Sync)</option>
+            <option value="6">RGsB (Video - Sync on Green)</option>
             <option value="7">Y/C (S-Video)</option>
             <option value="8">Video (Composite)</option>
           </select>
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.06); margin: 1.5rem 0;" />
+
+        <div class="card-title" style="margin-bottom: 1rem;">
+          <i data-lucide="maximize"></i> Scale Aspect Ratio
+        </div>
+
+        <div class="preview-out-control" style="margin-bottom: 1rem;">
+          <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PREVIEW ASPECT RATIO</label>
+          <select class="resolution-profile-selector" id="preview-aspect-select" style="margin-bottom: 0.75rem; width: 100%;">
+            <option value="0">Anamorphic</option>
+            <option value="1">Virtual Wide</option>
+            <option value="2">Letterbox</option>
+            <option value="3">Native</option>
+            <option value="4">4:3 Output</option>
+            <option value="5">User Define</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size: 0.75rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">PROGRAM ASPECT RATIO</label>
+          <select class="resolution-profile-selector" id="program-aspect-select" style="margin-bottom: 0; width: 100%;">
+            <option value="0">Anamorphic</option>
+            <option value="1">Virtual Wide</option>
+            <option value="2">Letterbox</option>
+            <option value="3">Native</option>
+            <option value="4">4:3 Output</option>
+            <option value="5">User Define</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Picture Adjustments Card -->
+      <div class="card" id="picture-adj-card">
+        <div class="offline-overlay" id="picture-offline-overlay"></div>
+        <div class="card-title">
+          <i data-lucide="sliders-horizontal"></i> Picture Adjustments
+        </div>
+
+        <!-- PROGRAM PICTURE ADJUSTMENTS -->
+        <div style="margin-bottom: 1.5rem;">
+          <div style="font-size: 0.75rem; color: #38bdf8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(56, 189, 248, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="play-circle" style="width: 14px; height: 14px;"></i> Program Picture Settings
+          </div>
+          
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Contrast</span>
+              <span class="pic-slider-val" id="prog-contrast-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-contrast" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Brightness</span>
+              <span class="pic-slider-val" id="prog-brightness-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-brightness" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Color (Saturation)</span>
+              <span class="pic-slider-val" id="prog-saturation-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-saturation" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Tint (Hue)</span>
+              <span class="pic-slider-val" id="prog-tint-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-tint" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Sharpness</span>
+              <span class="pic-slider-val" id="prog-sharpness-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-sharpness" min="-32" max="64" value="0">
+          </div>
+        </div>
+
+        <!-- PREVIEW PICTURE ADJUSTMENTS -->
+        <div class="preview-out-control">
+          <div style="font-size: 0.75rem; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="eye" style="width: 14px; height: 14px;"></i> Preview Picture Settings
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Contrast</span>
+              <span class="pic-slider-val" id="prev-contrast-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-contrast" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Brightness</span>
+              <span class="pic-slider-val" id="prev-brightness-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-brightness" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Color (Saturation)</span>
+              <span class="pic-slider-val" id="prev-saturation-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-saturation" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Tint (Hue)</span>
+              <span class="pic-slider-val" id="prev-tint-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-tint" min="-32" max="32" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">Sharpness</span>
+              <span class="pic-slider-val" id="prev-sharpness-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-sharpness" min="-32" max="64" value="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- Image Calibration Card -->
+      <div class="card" id="image-cal-card">
+        <div class="offline-overlay" id="calibration-offline-overlay"></div>
+        <div class="card-title">
+          <i data-lucide="move"></i> Image Calibration
+        </div>
+
+        <!-- PROGRAM CALIBRATION -->
+        <div style="margin-bottom: 1.5rem;">
+          <div style="font-size: 0.75rem; color: #38bdf8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(56, 189, 248, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="play-circle" style="width: 14px; height: 14px;"></i> Program Calibration
+          </div>
+          
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">H-Position (Center)</span>
+              <span class="pic-slider-val" id="prog-h_position-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-h_position" min="-50" max="50" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">V-Position (Center)</span>
+              <span class="pic-slider-val" id="prog-v_position-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-v_position" min="-50" max="50" value="0">
+          </div>
+        </div>
+
+        <!-- PREVIEW CALIBRATION -->
+        <div class="preview-out-control">
+          <div style="font-size: 0.75rem; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="eye" style="width: 14px; height: 14px;"></i> Preview Calibration
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">H-Position (Center)</span>
+              <span class="pic-slider-val" id="prev-h_position-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-h_position" min="-50" max="50" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">V-Position (Center)</span>
+              <span class="pic-slider-val" id="prev-v_position-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-v_position" min="-50" max="50" value="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- Scale & Zoom Adjustments Card -->
+      <div class="card" id="scale-zoom-card">
+        <div class="offline-overlay" id="zoom-offline-overlay"></div>
+        <div class="card-title">
+          <i data-lucide="zoom-in"></i> Scale & Zoom
+        </div>
+
+        <!-- PROGRAM ZOOM -->
+        <div style="margin-bottom: 1.5rem;">
+          <div style="font-size: 0.75rem; color: #38bdf8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(56, 189, 248, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="play-circle" style="width: 14px; height: 14px;"></i> Program Zoom Settings
+          </div>
+          
+          <div style="margin-bottom: 1rem;">
+            <label style="font-size: 0.72rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em;">Zoom Ratio</label>
+            <select class="resolution-profile-selector" id="prog-zoom_ratio" style="margin-bottom: 0.75rem; width: 100%;">
+              <option value="0">Off</option>
+              <option value="1">150%</option>
+              <option value="2">200%</option>
+              <option value="3">225%</option>
+              <option value="4">250%</option>
+              <option value="5">275%</option>
+              <option value="6">300%</option>
+              <option value="7">325%</option>
+              <option value="8">350%</option>
+              <option value="9">375%</option>
+              <option value="10">400%</option>
+            </select>
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">H-Pan</span>
+              <span class="pic-slider-val" id="prog-zoom_h_pan-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-zoom_h_pan" min="-64" max="64" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">V-Pan</span>
+              <span class="pic-slider-val" id="prog-zoom_v_pan-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prog-zoom_v_pan" min="-64" max="64" value="0">
+          </div>
+        </div>
+
+        <!-- PREVIEW ZOOM -->
+        <div class="preview-out-control">
+          <div style="font-size: 0.75rem; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 0.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.4rem;">
+            <i data-lucide="eye" style="width: 14px; height: 14px;"></i> Preview Zoom Settings
+          </div>
+
+          <div style="margin-bottom: 1rem;">
+            <label style="font-size: 0.72rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em;">Zoom Ratio</label>
+            <select class="resolution-profile-selector" id="prev-zoom_ratio" style="margin-bottom: 0.75rem; width: 100%;">
+              <option value="0">Off</option>
+              <option value="1">150%</option>
+              <option value="2">200%</option>
+              <option value="3">225%</option>
+              <option value="4">250%</option>
+              <option value="5">275%</option>
+              <option value="6">300%</option>
+              <option value="7">325%</option>
+              <option value="8">350%</option>
+              <option value="9">375%</option>
+              <option value="10">400%</option>
+            </select>
+          </div>
+
+          <div class="pic-slider-container">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">H-Pan</span>
+              <span class="pic-slider-val" id="prev-zoom_h_pan-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-zoom_h_pan" min="-64" max="64" value="0">
+          </div>
+
+          <div class="pic-slider-container" style="margin-bottom: 0;">
+            <div class="pic-slider-header">
+              <span class="pic-slider-label">V-Pan</span>
+              <span class="pic-slider-val" id="prev-zoom_v_pan-val">0</span>
+            </div>
+            <input type="range" class="pic-slider" id="prev-zoom_v_pan" min="-64" max="64" value="0">
+          </div>
         </div>
       </div>
  
@@ -933,6 +1351,8 @@
     const elProgramResSelect = document.getElementById("program-res-select");
     const elPreviewTypeSelect = document.getElementById("preview-type-select");
     const elProgramTypeSelect = document.getElementById("program-type-select");
+    const elPreviewAspectSelect = document.getElementById("preview-aspect-select");
+    const elProgramAspectSelect = document.getElementById("program-aspect-select");
     const elOutputResOverlay = document.getElementById("output-res-offline-overlay");
  
     const elResProfileSelect = document.getElementById("resolution-profile");
@@ -940,6 +1360,64 @@
  
     const elMatrixOverlay = document.getElementById("matrix-offline-overlay");
     const elResOverlay = document.getElementById("resolution-offline-overlay");
+    const elPictureOverlay = document.getElementById("picture-offline-overlay");
+    const elCalibrationOverlay = document.getElementById("calibration-offline-overlay");
+    const elZoomOverlay = document.getElementById("zoom-offline-overlay");
+
+    // Select elements for Zoom Ratio
+    const elProgramZoomSelect = document.getElementById("prog-zoom_ratio");
+    const elPreviewZoomSelect = document.getElementById("prev-zoom_ratio");
+
+    // Picture Adjustments, Positioning, and Zoom sliders
+    const picSliders = {
+      program: {
+        contrast: document.getElementById("prog-contrast"),
+        brightness: document.getElementById("prog-brightness"),
+        saturation: document.getElementById("prog-saturation"),
+        tint: document.getElementById("prog-tint"),
+        sharpness: document.getElementById("prog-sharpness"),
+        h_position: document.getElementById("prog-h_position"),
+        v_position: document.getElementById("prog-v_position"),
+        zoom_h_pan: document.getElementById("prog-zoom_h_pan"),
+        zoom_v_pan: document.getElementById("prog-zoom_v_pan")
+      },
+      preview: {
+        contrast: document.getElementById("prev-contrast"),
+        brightness: document.getElementById("prev-brightness"),
+        saturation: document.getElementById("prev-saturation"),
+        tint: document.getElementById("prev-tint"),
+        sharpness: document.getElementById("prev-sharpness"),
+        h_position: document.getElementById("prev-h_position"),
+        v_position: document.getElementById("prev-v_position"),
+        zoom_h_pan: document.getElementById("prev-zoom_h_pan"),
+        zoom_v_pan: document.getElementById("prev-zoom_v_pan")
+      }
+    };
+
+    const picValLabels = {
+      program: {
+        contrast: document.getElementById("prog-contrast-val"),
+        brightness: document.getElementById("prog-brightness-val"),
+        saturation: document.getElementById("prog-saturation-val"),
+        tint: document.getElementById("prog-tint-val"),
+        sharpness: document.getElementById("prog-sharpness-val"),
+        h_position: document.getElementById("prog-h_position-val"),
+        v_position: document.getElementById("prog-v_position-val"),
+        zoom_h_pan: document.getElementById("prog-zoom_h_pan-val"),
+        zoom_v_pan: document.getElementById("prog-zoom_v_pan-val")
+      },
+      preview: {
+        contrast: document.getElementById("prev-contrast-val"),
+        brightness: document.getElementById("prev-brightness-val"),
+        saturation: document.getElementById("prev-saturation-val"),
+        tint: document.getElementById("prev-tint-val"),
+        sharpness: document.getElementById("prev-sharpness-val"),
+        h_position: document.getElementById("prev-h_position-val"),
+        v_position: document.getElementById("prev-v_position-val"),
+        zoom_h_pan: document.getElementById("prev-zoom_h_pan-val"),
+        zoom_v_pan: document.getElementById("prev-zoom_v_pan-val")
+      }
+    };
  
     // Settings Navigation & Forms Elements
     const navDashboard = document.getElementById("nav-dashboard");
@@ -1047,6 +1525,42 @@
         if (data.state.preview_resolution !== undefined && data.state.preview_resolution !== null) {
           elPreviewResSelect.value = data.state.preview_resolution;
         }
+        if (data.state.program_aspect_ratio !== undefined && data.state.program_aspect_ratio !== null) {
+          elProgramAspectSelect.value = data.state.program_aspect_ratio;
+        }
+        if (data.state.preview_aspect_ratio !== undefined && data.state.preview_aspect_ratio !== null) {
+          elPreviewAspectSelect.value = data.state.preview_aspect_ratio;
+        }
+
+        // Sync picture adjustments, positioning, and zoom sliders
+        const params = [
+          "contrast", "brightness", "saturation", "tint", "sharpness",
+          "h_position", "v_position", "zoom_h_pan", "zoom_v_pan"
+        ];
+        const buses = ["program", "preview"];
+        buses.forEach(bus => {
+          params.forEach(param => {
+            const key = `${bus}_${param}`;
+            if (data.state[key] !== undefined && data.state[key] !== null) {
+              const slider = picSliders[bus][param];
+              const label = picValLabels[bus][param];
+              // Only update value if the user is not currently focusing/dragging the slider
+              if (slider && label && document.activeElement !== slider) {
+                slider.value = data.state[key];
+                const val = data.state[key];
+                label.innerText = val > 0 ? `+${val}` : val;
+              }
+            }
+          });
+        });
+
+        // Sync zoom ratios select options
+        if (data.state.program_zoom_ratio !== undefined && data.state.program_zoom_ratio !== null) {
+          elProgramZoomSelect.value = data.state.program_zoom_ratio;
+        }
+        if (data.state.preview_zoom_ratio !== undefined && data.state.preview_zoom_ratio !== null) {
+          elPreviewZoomSelect.value = data.state.preview_zoom_ratio;
+        }
       }
 
       // Re-initialize Lucide icons in case new buttons got rendered
@@ -1077,6 +1591,9 @@
         elMatrixOverlay.classList.add("active");
         elResOverlay.classList.add("active");
         elOutputResOverlay.classList.add("active");
+        elPictureOverlay.classList.add("active");
+        elCalibrationOverlay.classList.add("active");
+        elZoomOverlay.classList.add("active");
         elTakeBtn.classList.add("controls-disabled");
         elSyncResBtn.classList.add("controls-disabled");
         elOsdBtn.classList.add("controls-disabled");
@@ -1084,6 +1601,9 @@
         elMatrixOverlay.classList.remove("active");
         elResOverlay.classList.remove("active");
         elOutputResOverlay.classList.remove("active");
+        elPictureOverlay.classList.remove("active");
+        elCalibrationOverlay.classList.remove("active");
+        elZoomOverlay.classList.remove("active");
         elTakeBtn.classList.remove("controls-disabled");
         elSyncResBtn.classList.remove("controls-disabled");
         elOsdBtn.classList.remove("controls-disabled");
@@ -1374,6 +1894,109 @@
       });
     }
 
+    // REST API call: Set scale aspect ratio of a bus
+    elPreviewAspectSelect.onchange = (e) => {
+      const aspectId = parseInt(e.target.value);
+      console.log(`API Aspect Ratio: Setting Preview to ${aspectId}`);
+      sendAspectRatioRequest('preview', aspectId);
+    };
+
+    elProgramAspectSelect.onchange = (e) => {
+      const aspectId = parseInt(e.target.value);
+      console.log(`API Aspect Ratio: Setting Program to ${aspectId}`);
+      sendAspectRatioRequest('program', aspectId);
+    };
+
+    function sendAspectRatioRequest(bus, aspectId) {
+      fetch('/api/v1/aspect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bus: bus,
+          aspect_ratio_id: aspectId
+        })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error(`Server returned status ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        console.log("Scale aspect ratio set response:", data);
+      })
+      .catch(err => {
+        console.error("Scale aspect ratio request failed:", err);
+      });
+    }
+
+    // REST API call: Set picture adjustment of a bus
+    function sendPictureAdjustmentRequest(bus, parameter, value) {
+      fetch('/api/v1/picture', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bus: bus,
+          parameter: parameter,
+          value: value
+        })
+      })
+      .then(res => {
+        if (!res.ok) throw new Error(`Server returned status ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        console.log("Picture adjustment set response:", data);
+      })
+      .catch(err => {
+        console.error("Picture adjustment request failed:", err);
+      });
+    }
+
+    // Set up event listeners for all picture adjustment sliders
+    (function initPictureSliders() {
+      const params = [
+        "contrast", "brightness", "saturation", "tint", "sharpness",
+        "h_position", "v_position", "zoom_h_pan", "zoom_v_pan"
+      ];
+      const buses = ["program", "preview"];
+      buses.forEach(bus => {
+        params.forEach(param => {
+          const slider = picSliders[bus][param];
+          const label = picValLabels[bus][param];
+          
+          if (!slider || !label) return;
+
+          // Instant visual update as dragging
+          slider.oninput = (e) => {
+            const val = parseInt(e.target.value);
+            label.innerText = val > 0 ? `+${val}` : val;
+          };
+
+          // Send API request when released
+          slider.onchange = (e) => {
+            const val = parseInt(e.target.value);
+            console.log(`API Picture: Setting ${bus} ${param} to ${val}`);
+            sendPictureAdjustmentRequest(bus, param, val);
+          };
+        });
+      });
+    })();
+
+    // Set up event listeners for Zoom Ratio selectors
+    if (elProgramZoomSelect) {
+      elProgramZoomSelect.onchange = (e) => {
+        const val = parseInt(e.target.value);
+        console.log(`API Picture: Setting program zoom_ratio to ${val}`);
+        sendPictureAdjustmentRequest("program", "zoom_ratio", val);
+      };
+    }
+    if (elPreviewZoomSelect) {
+      elPreviewZoomSelect.onchange = (e) => {
+        const val = parseInt(e.target.value);
+        console.log(`API Picture: Setting preview zoom_ratio to ${val}`);
+        sendPictureAdjustmentRequest("preview", "zoom_ratio", val);
+      };
+    }
+
     // Navigation Tabs Routing
     navDashboard.onclick = () => showView('dashboard');
     navSettings.onclick = () => showView('settings');
@@ -1511,6 +2134,29 @@
       });
     };
  
+    // Toggle Visibility of Preview Controls
+    const elShowPreviewChk = document.getElementById("show-preview-controls-chk");
+    const elPreviewControls = document.querySelectorAll(".preview-out-control");
+
+    function updatePreviewControlsVisibility() {
+      const show = elShowPreviewChk.checked;
+      elPreviewControls.forEach(el => {
+        if (show) {
+          el.classList.remove("hidden");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+    }
+
+    elShowPreviewChk.onchange = () => {
+      updatePreviewControlsVisibility();
+    };
+
+    // Default to unchecked
+    elShowPreviewChk.checked = false;
+    updatePreviewControlsVisibility();
+
     // Initialize Page
     lucide.createIcons();
     connectWebSocket();
